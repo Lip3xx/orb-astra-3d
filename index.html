@@ -355,11 +355,13 @@ void main(){
 
   // ================= materiais =================
   const mat = (hex, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: C(hex), roughness: .55, metalness: 0 }, o));
+  // verniz da placa (solder mask): base fosca com uma camada brilhante por cima, como nas placas de verdade
+  const pmat = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: C(hex), roughness: .55, metalness: 0, clearcoat: .8, clearcoatRoughness: .22 }, o));
   const M = {
     gold: mat(0xd8b04a, { metalness: 1, roughness: .28 }), tin: mat(0xc9ccd0, { metalness: 1, roughness: .3 }), steel: mat(0xb8bcc2, { metalness: 1, roughness: .22 }),
-    black: mat(0x151515, { roughness: .6 }), plastic: mat(0x1d1d1f, { roughness: .45 }), chip: mat(0x1a1a1a, { roughness: .35 }),
+    black: mat(0x151515, { roughness: .6 }), dark: mat(0x050505, { roughness: .9 }), plastic: mat(0x1d1d1f, { roughness: .45 }), chip: mat(0x1a1a1a, { roughness: .35 }),
     cap: mat(0xb08a5c, { roughness: .5 }), res: mat(0x161616, { roughness: .5 }), white: mat(0xe8e8e8, { roughness: .4 }),
-    pcbBlue: mat(0x1b3f86, { roughness: .42 }), pcbRed: mat(0xb02525, { roughness: .42 }), pcbBlack: mat(0x141516, { roughness: .4 }), perf: mat(0x9a6b2c, { roughness: .6 }),
+    pcbBlue: pmat(0x1b3f86), pcbRed: pmat(0xb02525), pcbBlack: pmat(0x141516), perf: mat(0x9a6b2c, { roughness: .6 }),
     mdf: mat(0x2a2c31, { roughness: .82 }), base: mat(0x2f3136, { roughness: .8 }), bezel: mat(0x0a0a0b, { roughness: .25 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .03, transmission: .96, transparent: true, opacity: .35, ior: 1.5, thickness: 6, clearcoat: 1 }),
     glassSimple: new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: .2, shininess: 150, specular: 0xffffff }),
@@ -398,12 +400,15 @@ void main(){
 
   // ================= fileira de pinos (no próprio "espaço" do módulo: placa no plano XY, frente = +Z, pinos saindo por trás = −Z) =================
   // devolve, por pino, a ponta onde o jumper encaixa e a direção do fio
+  const SOLDER = new THREE.CylinderGeometry(.36, .95, .7, 14);         // cone de solda (fino no pino, largo no anel)
   function header(group, pts, used) {
     const out = [];
     pts.forEach((p, i) => {
       box(group, 2.54, 2.54, 2.5, M.plastic, p.x, p.y, -1.6 - 1.25);
       box(group, .64, .64, 9.5, M.gold, p.x, p.y, -1.6 - 4.2 + 2);
+      mesh(SOLDER, M.tin, group, p.x, p.y, .35, true).rotation.x = Math.PI / 2;   // solda em volta do pino
       if (used[i]) { box(group, 2.5, 2.5, 14, M.black, p.x, p.y, -4.3 - 7);        // jumper fêmea (capinha preta)
+        box(group, .9, .12, 3.2, M.dark, p.x, p.y + 1.26, -9, true);              // janelinha da trava
         box(group, 1.2, 1.2, 1, M.tin, p.x, p.y, -18.3, true); }
       out.push({ p: V(p.x, p.y, -18.8), d: V(0, 0, -1), used: used[i] });
     });
@@ -421,14 +426,24 @@ void main(){
       espL.forEach((n, i) => { g.save(); g.translate(-17.78 + i * 2.54, 9.6); g.rotate(-Math.PI / 2); g.textAlign = 'right'; g.fillText(n, 0, 0); g.restore(); });
       espR.forEach((n, i) => { g.save(); g.translate(-17.78 + i * 2.54, -9.6); g.rotate(-Math.PI / 2); g.textAlign = 'left'; g.fillText(n, 0, 0); g.restore(); });
       g.strokeStyle = '#2a3a33'; g.lineWidth = .18; for (let i = 0; i < 18; i++) { g.beginPath(); g.moveTo(-20 + i * 2.2, -6); g.lineTo(-18 + i * 2.2, 5.5); g.stroke(); }
+      // trilhas de cobre vistas através do verniz (bem sutis) e vias (furinhos metalizados)
+      let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      g.strokeStyle = 'rgba(70,82,76,.55)'; g.lineWidth = .22; g.lineCap = 'round';
+      for (let i = 0; i < 26; i++) { let x = 4 + rnd() * 18, y = -11 + rnd() * 22; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 3; k++) { if (rnd() < .5) x += (rnd() - .5) * 10; else y += (rnd() - .5) * 8; g.lineTo(Math.max(1, Math.min(25, x)), Math.max(-11.5, Math.min(11.5, y))); } g.stroke(); }
+      for (let i = 0; i < 22; i++) { const x = 2 + rnd() * 23, y = -10.5 + rnd() * 21; g.fillStyle = '#9a8a5a'; g.beginPath(); g.arc(x, y, .32, 0, 7); g.fill(); g.fillStyle = '#121416'; g.beginPath(); g.arc(x, y, .14, 0, 7); g.fill(); }
+      // anel dourado em volta de cada furo dos pinos
+      [-12.7, 12.7].forEach(y => { for (let i = 0; i < 15; i++) { const x = -17.78 + i * 2.54; g.fillStyle = '#c9a54a'; g.beginPath(); g.arc(x, -y, .85, 0, 7); g.fill(); } });
       g.font = '700 1.6px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillStyle = '#e9ecee'; g.fillText('ESP32 DEVKIT V1', 15, -5.5);
       g.font = '600 1.2px "IBM Plex Mono", monospace'; g.fillText('EN', 21.3, 7.6); g.fillText('BOOT', 21.3, -7.6);
       g.strokeStyle = '#e9ecee'; g.lineWidth = .2; g.strokeRect(-26 + .4, -14.2 + .4, 51.2, 27.6);
     }, '#121416');
-    const top = new THREE.MeshStandardMaterial({ map: tex, roughness: .45 });
+    const top = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .55, clearcoat: .8, clearcoatRoughness: .22 });
     const pcb = mesh(new THREE.BoxGeometry(52, 28.4, 1.6), [M.pcbBlack, M.pcbBlack, M.pcbBlack, M.pcbBlack, top, M.pcbBlack], ESP, 0, 0, -.8);
     // módulo WROOM: base azul-escura + blindagem de metal com gravação + antena
     box(ESP, 25.5, 18, .8, mat(0x1a2a3a, { roughness: .4 }), -9.5, 0, .4);
+    for (let i = 0; i < 14; i++) [-9.05, 9.05].forEach(y => box(ESP, .9, .5, .85, M.gold, -15.4 + i * 1.27, y, .42, true));      // castelações (solda do módulo)
+    for (let i = 0; i < 10; i++) box(ESP, .5, .9, .85, M.gold, 3.3, -5.7 + i * 1.27, .42, true);
     const wtex = silk(17, 17, g => { g.fillStyle = '#4b4f55'; g.font = '700 1.7px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('ESPRESSIF', 0, -4); g.font = '600 1.35px "IBM Plex Mono", monospace'; g.fillText('ESP32-WROOM-32', 0, -1.4); g.fillText('FCC ID: 2AC7Z', 0, 1.4); g.fillText('ESP32WROOM32', 0, 3.6); }, '#c3c7cc');
     mesh(new THREE.BoxGeometry(17, 17, 2.6), [M.steel, M.steel, M.steel, M.steel, new THREE.MeshStandardMaterial({ map: wtex, metalness: .9, roughness: .3 }), M.steel], ESP, -6.6, 0, 2.1);
     const atex = silk(6.8, 18, g => { g.strokeStyle = '#c9a54a'; g.lineWidth = .45; g.beginPath(); let x = -2.6, y = -7.5; g.moveTo(x, y); for (let i = 0; i < 7; i++) { y += 2.1; g.lineTo(x, y); x = -x; g.lineTo(x, y); } g.stroke(); }, '#13283a');
@@ -549,6 +564,23 @@ void main(){
     box(FRAME, W, 6, 96, M.base, -5.4, 3, -35);
   })();
 
+  // ================= sombra de contato embaixo de cada peça =================
+  const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.6, 'rgba(0,0,0,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t; })();
+  const BLOBS = [];
+  function placeBlobs() {
+    BLOBS.forEach(m => { root.remove(m); m.geometry.dispose(); }); BLOBS.length = 0;
+    const box3 = new THREE.Box3();
+    [ESP, GC, ILI, IR, FRAME].forEach(g => { if (!g.visible) return;
+      box3.setFromObject(g); const w = box3.max.x - box3.min.x, d = box3.max.z - box3.min.z; if (!isFinite(w)) return;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.25, d * 1.25), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .55 }));
+      m.rotation.x = -Math.PI / 2; m.position.set((box3.min.x + box3.max.x) / 2, .2, (box3.min.z + box3.max.z) / 2); m.renderOrder = 1;
+      m.userData.blob = g; root.add(m); BLOBS.push(m); });
+    syncBlobs();
+  }
+  function syncBlobs() { BLOBS.forEach(m => { m.visible = m.userData.blob.visible && (!!xrSession || quality !== 'real'); }); }
+
   // ================= poses: de pé, deitado e montagem =================
   // Cada peça: [posição, giro em X, giro em Y, giro em Z]. Na montagem as placas ficam de costas (pinos pra cima),
   // afastadas, com os pinos das telas virados pro ESP32: é como você segura cada uma pra encaixar os jumpers.
@@ -567,6 +599,7 @@ void main(){
     [['GC', GC], ['ILI', ILI], ['ESP', ESP], ['IR', IR]].forEach(([k, g]) => { const [p, rx = 0, ry = 0, rz = 0] = P[k]; g.position.copy(p); g.rotation.set(rx, ry, rz); });
     TITLES.forEach(([s, a, z]) => s.position.copy(b ? z : a));
     FRAME.visible = P.frame; CARD.visible = b; $('stepbar').hidden = !b;
+    root.updateMatrixWorld(true); placeBlobs();
     root.updateMatrixWorld(true); buildWires();
   }
 
@@ -575,7 +608,7 @@ void main(){
   const PWR = new THREE.Group(); WIRES.add(PWR);
   const OPTW = new THREE.Group(); WIRES.add(OPTW);
   const wireMats = new Map(), wires = [];
-  const wmat = k => { if (!wireMats.has(k)) wireMats.set(k, new THREE.MeshStandardMaterial({ color: C(css(k)), roughness: .5 })); return wireMats.get(k); };
+  const wmat = k => { if (!wireMats.has(k)) wireMats.set(k, new THREE.MeshPhysicalMaterial({ color: C(css(k)), roughness: .45, clearcoat: .6, clearcoatRoughness: .3 })); return wireMats.get(k); };
   const W = (grp, t) => { const p = grp.localToWorld(t.p.clone()); root.worldToLocal(p); const d = t.d.clone().transformDirection(grp.matrixWorld); return { p, d }; };
   let wi = 0, curStep = 0;
   const stepObjs = [];                     // fios, emendas e etiquetas do modo montagem, cada um marcado com o número do passo
@@ -845,7 +878,7 @@ void main(){
     scene.environment = real ? envTex : null;
     table.material.map = real ? woodTex : null; table.material.color.copy(real ? new THREE.Color(0xffffff) : C(0xc9d1cd)); table.material.needsUpdate = true;
     grid.visible = !real && !xrSession;
-    detail.forEach(o => o.visible = real);
+    detail.forEach(o => o.visible = real); syncBlobs();
     cab.material = real ? M.glass : M.glassSimple;
     hemi.intensity = real ? .55 : 1.0; sun.intensity = real ? 1.1 : .8;
     scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
@@ -856,7 +889,7 @@ void main(){
   // ================= visibilidade =================
   let showOpt = true, showPwr = true, showNames = true;
   function syncVis() {
-    IR.visible = showOpt; OPTW.visible = showOpt; PWR.visible = showPwr || poseName === 'build';   // na montagem a energia faz parte do passo a passo
+    IR.visible = showOpt; OPTW.visible = showOpt; if (typeof syncBlobs === 'function') syncBlobs(); PWR.visible = showPwr || poseName === 'build';   // na montagem a energia faz parte do passo a passo
     OPTW.children.forEach(c => { if (c.userData.info && /^(3V3|VIN|GND)/.test(c.userData.info)) c.visible = showPwr || poseName === 'build'; });
     labels.forEach(s => s.visible = showNames && (s.userData.kind !== 'esp' || poseName === 'build'));
   }
@@ -1052,7 +1085,7 @@ void main(){
     Object.assign(saved, { near: camera.near, far: camera.far });
     scene.background = null; table.visible = false; grid.visible = false; tip.hidden = true; renderer.shadowMap.enabled = false; sun.castShadow = false;
     camera.near = .01; camera.far = 50; camera.updateProjectionMatrix();
-    measureRoot();
+    measureRoot(); syncBlobs();
     root.scale.setScalar(poseName === 'build' ? .002 : .001); root.visible = false; firstFrame = true;   // montagem com o dobro do tamanho, pra ler os pinos
     renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(xrSession);
     xrSession.addEventListener('selectstart', ev => {
@@ -1077,7 +1110,7 @@ void main(){
     Array.from(xrSession.inputSources).forEach(addSrc);
     xrSession.addEventListener('end', () => {
       xrSession = null; held.clear(); onBtn.clear(); grab = null; two = null; HUD.visible = false; table.visible = true;
-      srcHits.clear(); lastTable = null; ring.visible = false; knobEnd(); knCount.clear(); poke.clear();
+      srcHits.clear(); lastTable = null; ring.visible = false; knobEnd(); knCount.clear(); poke.clear(); setTimeout(syncBlobs, 0);
       camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix();
       root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.visible = true;
       camera.position.copy(HOME.pos); controls.target.copy(HOME.target); applyTheme(); applyQuality(quality); resize();
