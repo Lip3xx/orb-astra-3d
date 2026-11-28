@@ -1,0 +1,415 @@
+<meta charset="utf-8">
+<title>Orb Astra em 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: bancada 3D ocupando a largura, barra de controles logo abaixo, legenda e dicas curtas. Mesmas cores de fio da página de fiação. */
+:root {
+  --bg: #f3f5f4; --surface: #ffffff; --ink: #18211e; --muted: #5a6a64; --line: #d5ddd9; --scene: #e7ecea; --table: #dfe5e2; --grid: #c3ccc8;
+  --c-gc: #b4489a; --c-ili: #2f6fd0; --c-bus: #7a52c7; --c-ir: #c2582b; --c-opto: #23866d; --c-vcc: #cf2e2e; --c-gnd: #3a3a3a; --c-5v: #d07000;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif; --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111715; --surface: #19211e; --ink: #e4ece8; --muted: #95a59f; --line: #2c3833; --scene: #141b18; --table: #1a2320; --grid: #2a3631;
+  --c-gc: #e078c8; --c-ili: #6ea2f2; --c-bus: #a888ec; --c-ir: #ec8a5c; --c-opto: #4cc2a0; --c-vcc: #f06a6a; --c-gnd: #8a9590; --c-5v: #f5a33d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111715; --surface: #19211e; --ink: #e4ece8; --muted: #95a59f; --line: #2c3833; --scene: #141b18; --table: #1a2320; --grid: #2a3631;
+  --c-gc: #e078c8; --c-ili: #6ea2f2; --c-bus: #a888ec; --c-ir: #ec8a5c; --c-opto: #4cc2a0; --c-vcc: #f06a6a; --c-gnd: #8a9590; --c-5v: #f5a33d; color-scheme: dark }
+
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { font-family: var(--f-display); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0; line-height: 1.15; text-wrap: balance; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: 8px; }
+
+.stage { position: relative; height: min(72vh, 680px); min-height: 380px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--scene); }
+#c { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#c:active { cursor: grabbing; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-family: var(--f-mono); font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.15); white-space: nowrap; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--f-mono); font-size: 13px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar button { font: 500 13px var(--f-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.bar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.bar button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }
+.tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.tips div { border-left: 3px solid var(--line); padding-left: 12px; font-size: 14px; color: var(--muted); min-width: 0; }
+.tips b { color: var(--ink); font-family: var(--f-display); font-weight: 600; display: block; }
+a { color: var(--c-ili); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Protótipo físico · bancada de testes</div>
+    <h1>Orb Astra em 3D</h1>
+    <p class="muted">A montagem inteira em 3D: o ESP32, a tela redonda com o cabochão, a tela de texto, os jumpers em Y e o infravermelho do ar-condicionado (opcional). Gire, dê zoom e passe o dedo ou o mouse num fio pra ver de onde ele sai e pra onde vai.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="Modelo 3D da montagem da orb"></canvas>
+    <div class="loading" id="loading">Carregando o 3D…</div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="hint">Arraste pra girar · pinça ou roda pra zoom · dois dedos ou botão direito pra mover</div>
+  </div>
+
+  <div class="bar" role="toolbar" aria-label="Controles do 3D">
+    <button id="b-opt" aria-pressed="true">Infravermelho</button>
+    <button id="b-pins" aria-pressed="true">Nomes dos pinos</button>
+    <button id="b-pwr" aria-pressed="true">Fios de energia</button>
+    <button id="b-spin" aria-pressed="false">Girar sozinho</button>
+    <button id="b-reset">Voltar a câmera</button>
+    <button id="b-ar" hidden>Ver na mesa (AR)</button>
+    <span id="ar-msg" class="muted" style="font-size:13px"></span>
+  </div>
+
+  <div class="legend" aria-label="Cores dos fios">
+    <span><i class="sw" style="background:var(--c-bus)"></i>Compartilhado pelas telas (sai de um Y)</span>
+    <span><i class="sw" style="background:var(--c-gc)"></i>Tela redonda</span>
+    <span><i class="sw" style="background:var(--c-ili)"></i>Tela de texto</span>
+    <span><i class="sw" style="background:var(--c-ir)"></i>Infravermelho</span>
+    <span><i class="sw" style="background:var(--c-vcc)"></i>3.3V</span>
+    <span><i class="sw" style="background:var(--c-5v)"></i>5V (VIN)</span>
+    <span><i class="sw" style="background:var(--c-gnd)"></i>GND</span>
+  </div>
+
+  <div class="tips">
+    <div><b>Tamanhos aproximados</b>As peças estão em milímetros, nas medidas típicas de cada uma. Serve pra visualizar, não pra conferir encaixe.</div>
+    <div><b>Os blocos pretos com "Y"</b>São os jumpers em Y: uma ponta no pino do ESP32, duas pontas indo pros componentes.</div>
+    <div><b>Pinos pra cima</b>No desenho, os pinos do ESP32 apontam pra cima pra ficarem visíveis. Na placa de verdade, eles saem por baixo.</div>
+    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". Aponte pra mesa e aperte o gatilho (ou faça pinça com a mão) pra colocar a montagem em tamanho real.</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+  if (!window.THREE || !THREE.OrbitControls) { document.getElementById('loading').textContent = 'Não consegui carregar o 3D. Confira a internet e recarregue a página.'; return; }
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- cena ----------
+  const canvas = $('c'), stage = $('stage');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.xr.enabled = true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const root = new THREE.Group(); scene.add(root);   // a montagem inteira (em mm); no AR vira escala 0.001 = metros
+  const camera = new THREE.PerspectiveCamera(38, 1, 1, 3000);
+  const HOME = { pos: new THREE.Vector3(-14, 128, 118), target: new THREE.Vector3(-14, 0, -4) };
+  camera.position.copy(HOME.pos);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.target.copy(HOME.target); controls.enableDamping = true; controls.dampingFactor = .08;
+  controls.minDistance = 30; controls.maxDistance = 600; controls.maxPolarAngle = Math.PI * .49; controls.autoRotateSpeed = .8;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x556060, .95));
+  const sun = new THREE.DirectionalLight(0xffffff, .75); sun.position.set(70, 140, 90); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xffffff, .25); fill.position.set(-90, 60, -60); scene.add(fill);
+
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(420, 300), new THREE.MeshStandardMaterial({ roughness: .95 }));
+  table.rotation.x = -Math.PI / 2; table.position.set(-10, -0.05, 5); scene.add(table);
+  let grid = null;
+  function applyTheme() {
+    scene.background = new THREE.Color(css('scene'));
+    table.material.color.set(css('table'));
+    if (grid) scene.remove(grid);
+    grid = new THREE.GridHelper(400, 40, css('grid'), css('grid')); grid.position.set(-10, 0, 5); grid.material.transparent = true; grid.material.opacity = .6; scene.add(grid);
+    wireMats.forEach((m, k) => m.color.set(css(k)));
+  }
+
+  // ---------- ajudantes ----------
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const groups = { opt: new THREE.Group(), pins: new THREE.Group(), pwr: new THREE.Group() };
+  Object.values(groups).forEach(g => root.add(g));
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .6, metalness: .05 }, o));
+  function box(w, h, d, m, x, y, z, parent = root) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'object' && m.isMaterial ? m : mat(m)); b.position.set(x, y, z); parent.add(b); return b; }
+  function cyl(rt, rb, h, m, x, y, z, parent = root, seg = 24) { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), typeof m === 'object' && m.isMaterial ? m : mat(m)); c.position.set(x, y, z); parent.add(c); return c; }
+  function label(text, { size = 3, color = '#18211e', bg = 'rgba(255,255,255,.88)', weight = 600, parent = root } = {}) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 48;
+    g.font = `${weight} ${fs}px "IBM Plex Mono", Consolas, monospace`;
+    const w = Math.ceil(g.measureText(text).width) + (bg ? 28 : 8); c.width = w; c.height = fs + 22;
+    g.font = `${weight} ${fs}px "IBM Plex Mono", Consolas, monospace`;
+    if (bg) { g.fillStyle = bg; const r = 14; g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, c.height, r); g.arcTo(w, c.height, 0, c.height, r); g.arcTo(0, c.height, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.fill(); }
+    g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, bg ? 14 : 4, c.height / 2 + 2);
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+    s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; parent.add(s); return s;
+  }
+  const GOLD = mat(0xd4af37, { metalness: .8, roughness: .3 }), BLACK = mat(0x151515), SILVER = mat(0xc9cdd1, { metalness: .7, roughness: .35 });
+  // fileira de pinos: retorna as pontas (onde o fio encaixa)
+  function header(points, base = 2.5, len = 6, parent = root) {
+    return points.map(p => { box(2.54, base, 2.54, BLACK, p.x, p.y + base / 2, p.z, parent); box(.64, len, .64, GOLD, p.x, p.y + base + len / 2 - 1, p.z, parent); return V(p.x, p.y + base + len - 1, p.z); });
+  }
+
+  // ---------- ESP32 DevKit 30 pinos ----------
+  const BY = 4;
+  box(28.5, 1.6, 52, 0x173a3a, 0, BY, 0);
+  box(18, 3.1, 25.5, SILVER, 0, BY + 2.35, -9.5);                 // módulo WROOM (blindagem)
+  box(18, .4, 6, 0x0f2a2a, 0, BY + .95, -24);                    // antena
+  box(9, 3.2, 7.5, SILVER, 0, BY + 2.4, 23);                     // USB-C
+  box(4, 1.6, 3, 0x2a2a2a, -9, BY + 1.6, 22); box(4, 1.6, 3, 0x2a2a2a, 9, BY + 1.6, 22);   // botões EN/BOOT
+  box(1.6, .8, 1.2, mat(0x3b82f6, { emissive: 0x3b82f6, emissiveIntensity: .8 }), 6, BY + 1.2, 16);
+  const espL = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+  const espR = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+  const E = {};
+  const zOf = i => -17.78 + i * 2.54;
+  header(espL.map((_, i) => V(-12.7, BY + .8, zOf(i)))).forEach((t, i) => E['L' + espL[i]] = t);
+  header(espR.map((_, i) => V(12.7, BY + .8, zOf(i)))).forEach((t, i) => E['R' + espR[i]] = t);
+  espL.forEach((n, i) => label(n, { size: 1.5, color: '#e8f1ed', bg: null, parent: groups.pins }).position.set(-7.6, BY + 3.2, zOf(i)));
+  espR.forEach((n, i) => label(n, { size: 1.5, color: '#e8f1ed', bg: null, parent: groups.pins }).position.set(7.6, BY + 3.2, zOf(i)));
+  label('ESP32', { size: 4.2, bg: 'rgba(20,30,28,.85)', color: '#e8f1ed' }).position.set(0, BY + 20, -2);
+  label('USB-C → PC', { size: 2.4 }).position.set(0, BY + 2, 33);
+
+  // ---------- GC9A01 + cabochão ----------
+  const GZ = -66, GY = 2;
+  cyl(19.5, 19.5, 1.6, 0x1d3f78, 0, GY, GZ, scene, 48);
+  box(24, 1.6, 9, 0x1d3f78, 0, GY, GZ + 19);
+  cyl(17.2, 17.2, 1.4, 0x0b0b0e, 0, GY + 1.4, GZ, scene, 48);
+  const oc = document.createElement('canvas'); oc.width = oc.height = 256; const og = oc.getContext('2d');
+  const orbTex = new THREE.CanvasTexture(oc);
+  function drawOrb(t) {
+    og.fillStyle = '#05040a'; og.fillRect(0, 0, 256, 256);
+    const blobs = [['#b26bff', .9, 0], ['#ff6bd6', .7, 2.1], ['#5ab0ff', .6, 4.2]];
+    og.globalCompositeOperation = 'lighter';
+    blobs.forEach(([c, a, ph]) => { const x = 128 + Math.cos(t * .6 + ph) * 34, y = 128 + Math.sin(t * .8 + ph) * 26;
+      const g = og.createRadialGradient(x, y, 4, x, y, 118); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); og.globalAlpha = a; og.fillStyle = g; og.fillRect(0, 0, 256, 256); });
+    const by = 128 + Math.sin(t * .5) * 10; const band = og.createLinearGradient(0, by - 18, 0, by + 18);
+    band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, 'rgba(255,240,255,.55)'); band.addColorStop(1, 'rgba(255,255,255,0)');
+    og.globalAlpha = 1; og.fillStyle = band; og.fillRect(0, by - 18, 256, 36); og.globalCompositeOperation = 'source-over';
+    orbTex.needsUpdate = true;
+  }
+  drawOrb(0);
+  const orb = new THREE.Mesh(new THREE.CircleGeometry(16.2, 64), new THREE.MeshBasicMaterial({ map: orbTex }));
+  orb.rotation.x = -Math.PI / 2; orb.position.set(0, GY + 2.15, GZ); root.add(orb);
+  const R = 18.06, cap = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 32, 0, Math.PI * 2, 0, Math.asin(15 / R)),
+    new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: .22, shininess: 140, specular: 0xffffff, side: THREE.DoubleSide }));
+  cap.position.set(0, GY + 2.2 + 8 - R, GZ); root.add(cap);
+  const capEdge = new THREE.Mesh(new THREE.TorusGeometry(15, .25, 8, 64), new THREE.MeshPhongMaterial({ color: 0xcfe8ff, transparent: true, opacity: .5 }));
+  capEdge.rotation.x = Math.PI / 2; capEdge.position.set(0, GY + 2.25, GZ); root.add(capEdge);
+  const gcN = ['VCC','GND','SCL','SDA','DC','CS','RST','BL'], G = {};
+  header(gcN.map((_, i) => V(-8.89 + i * 2.54, GY + .8, GZ + 21))).forEach((t, i) => G[gcN[i]] = t);
+  gcN.forEach((n, i) => label(n, { size: 1.3, color: '#e8eef8', bg: null, parent: groups.pins }).position.set(-8.89 + i * 2.54, GY + 1.2, GZ + 17.6));
+  label('GC9A01 · tela redonda da orb', { size: 3.4, bg: 'rgba(29,63,120,.9)', color: '#ffffff' }).position.set(0, 24, GZ - 6);
+  label('cabochão de vidro 30 mm', { size: 2.4 }).position.set(30, 10, GZ - 12);
+
+  // ---------- ILI9341 2.4" ----------
+  const IX = -84, IY = 2;
+  box(77, 1.6, 43, 0x9e2a2a, IX, IY, 0);
+  box(52, 1.4, 40, 0x0b0b0e, IX - 8, IY + 1.4, 0);
+  const tc = document.createElement('canvas'); tc.width = 640; tc.height = 480; const tg = tc.getContext('2d');
+  tg.fillStyle = '#05070a'; tg.fillRect(0, 0, 640, 480);
+  tg.fillStyle = '#b48cff'; tg.font = '600 34px "IBM Plex Mono", monospace'; tg.fillText('ASTRA', 36, 64);
+  tg.fillStyle = '#7d8a99'; tg.font = '500 28px "IBM Plex Mono", monospace'; tg.fillText('21:47', 520, 64);
+  tg.fillStyle = '#e8eef6'; tg.font = '500 36px "IBM Plex Sans", sans-serif';
+  ['Amanhã vai fazer 31° em', 'Paulínia, com sol de manhã', 'e chance de chuva no fim', 'da tarde. Leva guarda-chuva.'].forEach((l, i) => tg.fillText(l, 36, 150 + i * 56));
+  tg.fillStyle = '#3a4656'; tg.fillRect(36, 400, 568, 6); tg.fillStyle = '#b48cff'; tg.fillRect(36, 400, 240, 6);
+  const scrTex = new THREE.CanvasTexture(tc);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(48.5, 36.5), new THREE.MeshBasicMaterial({ map: scrTex }));
+  scr.rotation.x = -Math.PI / 2; scr.position.set(IX - 8, IY + 2.15, 0); root.add(scr);
+  const ilN = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'], I = {};
+  header(ilN.map((_, i) => V(IX + 35, IY + .8, -16.51 + i * 2.54))).forEach((t, i) => I[ilN[i]] = t);
+  ilN.forEach((n, i) => label(n, { size: 1.3, color: '#f6dede', bg: null, parent: groups.pins }).position.set(IX + 29.5, IY + 1.2, -16.51 + i * 2.54));
+  label('ILI9341 2.4" · tela de texto', { size: 3.4, bg: 'rgba(158,42,42,.9)', color: '#ffffff' }).position.set(IX - 6, 22, -26);
+
+  // ---------- fios ----------
+  const wireMats = new Map(), wires = [];
+  const wmat = k => { if (!wireMats.has(k)) wireMats.set(k, new THREE.MeshStandardMaterial({ color: css(k), roughness: .45, emissive: 0x000000 })); return wireMats.get(k); };
+  let wi = 0;
+  function wire(a, b, k, info, parent = root, lift) {
+    const d = a.distanceTo(b), h = (lift != null ? lift : 5 + (wi++ % 6) * 1.6) + d * .08;
+    const m = a.clone().add(b).multiplyScalar(.5);
+    const curve = new THREE.CatmullRomCurve3([a, a.clone().add(V(0, h * .55, 0)), m.add(V(0, h, 0)), b.clone().add(V(0, h * .55, 0)), b], false, 'centripetal');
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(24, Math.round(d * 1.2)), .55, 8, false), wmat(k));
+    mesh.userData.info = info; parent.add(mesh); wires.push(mesh);
+    [a, b].forEach(p => box(1.3, 2.2, 1.3, BLACK, p.x, p.y + .4, p.z, parent));   // pontinha do jumper
+    return mesh;
+  }
+  // jumper em Y: um fio até o bloquinho, dois saindo dele
+  function yJumper(from, offset, k, dests, parent = root) {
+    const y = from.clone().add(offset);
+    wire(from, y, k, dests.map(d => d[1]).join(' + ') + ' (entrada do Y)', parent, 3);
+    const b = box(3.2, 2.2, 5, BLACK, y.x, y.y, y.z, parent);
+    label('Y', { size: 2, color: '#ffffff', bg: null, parent }).position.set(y.x, y.y + 2.6, y.z);
+    dests.forEach(([to, info, p2]) => wire(y.clone().add(V(0, 0, 0)), to, k, info, p2 || parent));
+  }
+
+  // compartilhados pelas duas telas (Y)
+  yJumper(E.RD18, V(10, 8, -6), 'c-bus', [[G.SCL, 'D18 → GC9A01 SCL (pelo Y)'], [I.SCK, 'D18 → ILI9341 SCK (pelo Y)']]);
+  yJumper(E.RD23, V(10, 10, -10), 'c-bus', [[G.SDA, 'D23 → GC9A01 SDA (pelo Y)'], [I.SDI, 'D23 → ILI9341 SDI (pelo Y)']]);
+  yJumper(E.RD4, V(12, 8, -4), 'c-bus', [[G.RST, 'D4 → GC9A01 RST (pelo Y)'], [I.RESET, 'D4 → ILI9341 RESET (pelo Y)']]);
+  // só a tela redonda
+  wire(E.RD5, G.CS, 'c-gc', 'D5 → GC9A01 CS');
+  wire(E.LD27, G.DC, 'c-gc', 'D27 → GC9A01 DC');
+  wire(E.LD32, G.BL, 'c-gc', 'D32 → GC9A01 BL (brilho)');
+  // só a tela de texto
+  wire(E.LD26, I.CS, 'c-ili', 'D26 → ILI9341 CS');
+  wire(E.LD25, I.DC, 'c-ili', 'D25 → ILI9341 DC');
+  wire(E.LD33, I.LED, 'c-ili', 'D33 → ILI9341 LED (brilho)');
+
+  // ---------- infravermelho (opcional) ----------
+  const O = groups.opt;
+  const rcv = V(-70, 0, 46);
+  box(6.5, 7, 4.5, BLACK, rcv.x, 3.5, rcv.z, O);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16), mat(0x2b2b2b)); dome.position.set(rcv.x, 4, rcv.z + 2.4); O.add(dome);
+  const RX = {};
+  ['OUT','GND','VCC'].forEach((n, i) => { const x = rcv.x - 2.54 + i * 2.54; box(.5, .5, 8, SILVER, x, 1.2, rcv.z - 6, O); RX[n] = V(x, 1.5, rcv.z - 10);
+    label(n, { size: 1.2, parent: groups.pins }).position.set(x, 3, rcv.z - 12); });
+  label('Receptor IR VS1838B', { size: 2.4, parent: O }).position.set(rcv.x, 12, rcv.z + 4);
+  // resistor genérico (ponta a ponta no eixo x)
+  function resistor(x1, x2, z, txt, parent) {
+    const len = x2 - x1, mx = (x1 + x2) / 2;
+    const r = cyl(1.2, 1.2, 6.5, 0xd9c08a, mx, 1.6, z, parent); r.rotation.z = Math.PI / 2;
+    [-1.8, -.6, .6].forEach((dx, i) => { const b = cyl(1.25, 1.25, .5, [0x6b3e1f, 0x111111, 0xc0392b][i], mx + dx, 1.6, z, parent); b.rotation.z = Math.PI / 2; });
+    const leg = box(Math.abs(len), .4, .4, SILVER, mx, 1.6, z, parent); leg.scale.y = 1;
+    label(txt, { size: 1.8, parent }).position.set(mx, 5, z);
+    return [V(x1, 1.8, z), V(x2, 1.8, z)];
+  }
+  const [r100a, r100b] = resistor(-84, -70, 66, '100 Ω', O);
+  const led = V(-62, 0, 66);
+  cyl(2.5, 2.5, 6, mat(0x4b3c78, { transparent: true, opacity: .85 }), led.x, 4, led.z, O);
+  const ledTop = new THREE.Mesh(new THREE.SphereGeometry(2.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x4b3c78, { transparent: true, opacity: .85 })); ledTop.position.set(led.x, 7, led.z); O.add(ledTop);
+  box(.45, .45, 6, SILVER, led.x - 1.27, 1, led.z + 4, O); box(.45, .45, 5, SILVER, led.x + 1.27, 1, led.z + 3.5, O);
+  const ledP = V(led.x - 1.27, 1.2, led.z + 7), ledN = V(led.x + 1.27, 1.2, led.z + 6);
+  label('LED IR 940 nm', { size: 2.2, parent: O }).position.set(led.x, 12, led.z);
+  label('+', { size: 2.2, parent: groups.pins }).position.set(ledP.x - 1.5, 3, ledP.z + 2); label('−', { size: 2.2, parent: groups.pins }).position.set(ledN.x + 1.5, 3, ledN.z + 2);
+  const tr = V(-46, 0, 66);
+  const trBody = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 5, 24, 1, false, 0, Math.PI), mat(0x222222)); trBody.position.set(tr.x, 4.5, tr.z); trBody.rotation.y = Math.PI / 2; O.add(trBody);
+  const TR = {};
+  ['C','B','E'].forEach((n, i) => { const x = tr.x - 1.27 + i * 1.27; box(.45, .45, 6, SILVER, x, 1, tr.z + 4, O); TR[n] = V(x, 1.2, tr.z + 7);
+    label(n, { size: 1.4, parent: groups.pins }).position.set(x, 3, tr.z + 9); });
+  label('2N2222', { size: 2.2, parent: O }).position.set(tr.x, 11, tr.z);
+  const [r1a, r1b] = resistor(-40, -26, 80, '1 kΩ', O);
+  wire(r100b, ledP, 'c-5v', '100 Ω → LED IR + (perna longa)', O, 2);
+  wire(ledN, TR.C, 'c-ir', 'LED IR − → 2N2222 C (coletor)', O, 2);
+  wire(TR.B, r1a, 'c-ir', '2N2222 B (base) → resistor 1 kΩ', O, 2);
+  wire(r1b, E.LD13, 'c-ir', '1 kΩ → D13 (comando do LED IR)', O);
+  wire(RX.OUT, E.LD14, 'c-ir', 'Receptor IR OUT → D14', O);
+
+  // ---------- energia (jumpers em Y) ----------
+  const W = groups.pwr;
+  const optGroupFor = p2 => p2;   // ramos que vão pras partes opcionais somem junto com elas
+  yJumper(E.R3V3, V(10, 6, 10), 'c-vcc', [[G.VCC, '3V3 → GC9A01 VCC (pelo Y)'], [RX.VCC, '3V3 → receptor IR VCC (pelo Y)', O]], W);
+  yJumper(E.LVIN, V(-10, 6, 10), 'c-5v', [[I.VCC, 'VIN (5V) → ILI9341 VCC (pelo Y)'], [r100a, 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', O]], W);
+  wire(E.RGND, G.GND, 'c-gnd', 'GND → GND da GC9A01', W);
+  // GND da esquerda: um Y pra tela de texto e IR; no ramo do IR, outro Y pro receptor e pro transistor
+  const yIR = V(-34, 8, 50);
+  yJumper(E.LGND, V(-10, 6, 4), 'c-gnd', [[I.GND, 'GND → GND da ILI9341 (pelo Y)'], [yIR, 'GND → segundo Y do infravermelho', O]], W);
+  box(3.2, 2.2, 5, BLACK, yIR.x, yIR.y, yIR.z, O); label('Y', { size: 2, color: '#ffffff', bg: null, parent: O }).position.set(yIR.x, yIR.y + 2.6, yIR.z);
+  wire(yIR, RX.GND, 'c-gnd', 'GND → receptor IR GND (segundo Y)', O);
+  wire(yIR, TR.E, 'c-gnd', 'GND → 2N2222 E (emissor) (segundo Y)', O);
+  // fios de energia que vão pras partes opcionais devem sumir tanto com "opcionais" quanto com "energia"
+  const pwrOpt = wires.filter(w => w.parent === O && /^(3V3|VIN|GND)/.test(w.userData.info));
+
+  applyTheme();
+  $('loading').hidden = true;
+
+  // ---------- interação ----------
+  const tip = $('tip'), ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let hovered = null;
+  function pick(ev) {
+    const r = canvas.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const vis = wires.filter(w => { let o = w; while (o) { if (!o.visible) return false; o = o.parent; } return true; });
+    const hit = ray.intersectObjects(vis, false)[0];
+    if (hovered && (!hit || hit.object !== hovered)) { hovered.material = hovered.userData.baseMat; hovered = null; }
+    if (hit) {
+      const m = hit.object;
+      if (hovered !== m) { m.userData.baseMat = m.material; m.material = m.material.clone(); m.material.emissive.set(0x555555); hovered = m; }
+      tip.textContent = m.userData.info; tip.hidden = false;
+      const x = Math.min(ev.clientX - r.left + 14, r.width - tip.offsetWidth - 8), y = Math.max(ev.clientY - r.top - 36, 8);
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    } else tip.hidden = true;
+  }
+  canvas.addEventListener('pointermove', pick);
+  canvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') pick(e); });
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true; if (hovered) { hovered.material = hovered.userData.baseMat; hovered = null; } });
+
+  function toggle(id, fn) { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); }); }
+  let showOpt = true, showPwr = true;
+  const syncPwrOpt = () => pwrOpt.forEach(w => w.visible = showPwr);
+  toggle('b-opt', on => { showOpt = on; groups.opt.visible = on; });
+  toggle('b-pins', on => groups.pins.visible = on);
+  toggle('b-pwr', on => { showPwr = on; groups.pwr.visible = on; syncPwrOpt(); });
+  toggle('b-spin', on => controls.autoRotate = on);
+  $('b-reset').addEventListener('click', () => { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update(); });
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w < 600 ? 52 : 38; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // ---------- realidade mista (Quest) ----------
+  // A montagem aparece em tamanho real em cima da mesa. Aponte pra uma superfície e aperte o gatilho (ou pinça) pra colocar.
+  const arBtn = $('b-ar'), arMsg = $('ar-msg');
+  let xrSession = null, hitSource = null, placed = false, firstFrame = true;
+  const reticle = new THREE.Mesh(new THREE.RingGeometry(.035, .045, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xb48cff }));
+  reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
+  const saved = {};
+  if (navigator.xr && navigator.xr.isSessionSupported) {
+    navigator.xr.isSessionSupported('immersive-ar').then(ok => {
+      if (ok) arBtn.hidden = false;
+      else arMsg.textContent = 'Pra ver na mesa, abra esta página no navegador do Meta Quest.';
+    }).catch(() => {});
+  } else arMsg.textContent = 'Pra ver na mesa, abra esta página no navegador do Meta Quest.';
+
+  function placeAt(pos) {
+    const cam = renderer.xr.getCamera(camera), c = new THREE.Vector3(); cam.getWorldPosition(c);
+    root.position.copy(pos);
+    root.rotation.set(0, Math.atan2(c.x - pos.x, c.z - pos.z), 0);   // frente da montagem (lado do USB) virada pra você
+    root.visible = true; placed = true;
+  }
+  arBtn.addEventListener('click', async () => {
+    try {
+      xrSession = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['hit-test', 'local-floor'] });
+    } catch (e) { arMsg.textContent = 'Não consegui abrir o modo AR: ' + e.message; return; }
+    Object.assign(saved, { bg: scene.background, near: camera.near, far: camera.far });
+    scene.background = null; table.visible = false; grid.visible = false; tip.hidden = true;
+    camera.near = .01; camera.far = 50; camera.updateProjectionMatrix();
+    root.scale.setScalar(.001); root.visible = false; placed = false; firstFrame = true;
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(xrSession);
+    xrSession.addEventListener('select', () => {
+      if (reticle.visible) placeAt(new THREE.Vector3().setFromMatrixPosition(reticle.matrix));
+    });
+    try {
+      const viewer = await xrSession.requestReferenceSpace('viewer');
+      hitSource = await xrSession.requestHitTestSource({ space: viewer });
+    } catch (e) { hitSource = null; }
+    xrSession.addEventListener('end', () => {
+      xrSession = null; hitSource = null; reticle.visible = false;
+      scene.background = saved.bg; table.visible = true; grid.visible = true;
+      camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix();
+      root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.visible = true;
+      camera.position.copy(HOME.pos); controls.target.copy(HOME.target); resize();
+    });
+  });
+
+  const t0 = performance.now();
+  renderer.setAnimationLoop((time, frame) => {
+    if (!reduce) drawOrb((performance.now() - t0) / 1000);
+    if (frame && xrSession) {
+      // sem detecção de superfície: põe a montagem 45 cm à frente e um pouco abaixo dos olhos
+      if (firstFrame && !hitSource) { firstFrame = false; const cam = renderer.xr.getCamera(camera), p = new THREE.Vector3(), d = new THREE.Vector3();
+        cam.getWorldPosition(p); cam.getWorldDirection(d); d.y = 0; d.normalize(); placeAt(p.add(d.multiplyScalar(.45)).add(new THREE.Vector3(0, -.35, 0))); }
+      if (hitSource) {
+        const hits = frame.getHitTestResults(hitSource), ref = renderer.xr.getReferenceSpace();
+        const pose = hits.length ? hits[0].getPose(ref) : null;
+        reticle.visible = !!pose;                      // continua aparecendo: apertar de novo muda a montagem de lugar
+        if (pose) reticle.matrix.fromArray(pose.transform.matrix);
+      }
+    } else controls.update();
+    renderer.render(scene, camera);
+  });
+})();
+</script>
