@@ -105,7 +105,7 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
     <div><b>De pé</b>As telas ficam presas numa moldura frontal, e o ESP32 fica deitado na base, atrás delas. O infravermelho fica numa plaquinha soldada, ao lado.</div>
     <div><b>Montagem</b>As placas ficam de costas, com os pinos pra cima, como você segura pra encaixar os jumpers. Cada fio passa numa altura própria, e o passo a passo acende uma ligação por vez, com o nome do pino nas duas pontas.</div>
     <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. Atrás ela tem uma peça Q1 que quase certamente é um regulador de 3,3 V (junto do jumper J1 aberto), por isso vai no VIN (5V). Confirme quando chegar: leia a marcação do Q1 (ex.: AMS1117-3.3 ou 662K) ou ligue só a tela no VIN e meça cerca de 3,3 V na aba do Q1 antes de ligar o resto.</div>
-    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mover: aponte o raio pra montagem (ele fica branco), segure a pinça (ou o gatilho) e arraste; clique fora dela não faz nada. Zoom: faça pinça com as duas mãos e afaste ou aproxime (ela cresce no lugar). Girar: estique o indicador e o médio apontando pra baixo (anelar e mindinho dobrados) e faça círculos; a montagem gira no mesmo sentido. Menu: vire a palma de uma mão pra cima, com a mão aberta, e os botões aparecem em cima dela (modo, infravermelho, separar peças, nomes, tamanho real, pôr na mesa). Aponte o raio pra um pino ou fio pra ver o nome e pra onde vai. No controle, o analógico pra cima/baixo dá zoom e pros lados gira. A barrinha na frente tem ↺, −, Tamanho real, + e ↻, e embaixo "Pôr na mesa". Pra deixar em cima da mesa: arraste a montagem até perto dela (aparece um anel branco e ela gruda); pra tirar, levante mais de 6 cm. Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa. Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
+    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mover: aponte o raio pra montagem (ele fica branco), segure a pinça (ou o gatilho) e arraste; clique fora dela não faz nada. Zoom: faça pinça com as duas mãos e afaste ou aproxime (ela cresce no lugar). Girar: estique o indicador e o médio apontando pra baixo (anelar e mindinho dobrados): aparece um anel na ponta dos dedos; gire os dedos em volta dele como um botão de verdade. Menu: vire a palma de uma mão pra cima, com a mão aberta, e os botões aparecem em cima dela (modo, zoom, tamanho real, girar 30°, pôr na mesa, infravermelho, separar peças, nomes); aperte encostando o dedo da outra mão. Aponte o raio pra um pino ou fio pra ver o nome e pra onde vai. No controle, o analógico pra cima/baixo dá zoom e pros lados gira. Pra deixar em cima da mesa: arraste a montagem até perto dela (aparece um anel branco e ela gruda); pra tirar, levante mais de 6 cm. A Montagem aparece com o dobro do tamanho, como uma lupa (dá pra trocar o modo pelo menu do pulso). Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
   </div>
 </div>
 
@@ -360,7 +360,8 @@ void main(){
   const pmat = (hex, o = {}) => new THREE.MeshPhysicalMaterial(Object.assign({ color: C(hex), roughness: .55, metalness: 0, clearcoat: .8, clearcoatRoughness: .22 }, o));
   const M = {
     gold: mat(0xd8b04a, { metalness: 1, roughness: .28 }), tin: mat(0xc9ccd0, { metalness: 1, roughness: .3 }), steel: mat(0xb8bcc2, { metalness: 1, roughness: .22 }),
-    black: mat(0x151515, { roughness: .6 }), dark: mat(0x050505, { roughness: .9 }), plastic: mat(0x1d1d1f, { roughness: .45 }), chip: mat(0x1a1a1a, { roughness: .35 }),
+    black: pmat(0x141414, { roughness: .42, clearcoat: .5, clearcoatRoughness: .35 }), dark: mat(0x050505, { roughness: .9 }),
+    plastic: pmat(0x1b1b1d, { roughness: .38, clearcoat: .6, clearcoatRoughness: .3 }), chip: pmat(0x18181a, { roughness: .5, clearcoat: .35, clearcoatRoughness: .5 }),
     cap: mat(0xb08a5c, { roughness: .5 }), res: mat(0x161616, { roughness: .5 }), white: mat(0xe8e8e8, { roughness: .4 }),
     pcbBlue: pmat(0x1b3f86), pcbRed: pmat(0xb02525), pcbBlack: pmat(0x141516), perf: mat(0x9a6b2c, { roughness: .6 }),
     mdf: mat(0x2a2c31, { roughness: .82 }), base: mat(0x2f3136, { roughness: .8 }), bezel: mat(0x0a0a0b, { roughness: .25 }),
@@ -370,7 +371,21 @@ void main(){
   };
   const detail = [];                       // peças pequenas que só aparecem no modo realista
   function mesh(geo, m, parent, x = 0, y = 0, z = 0, isDetail = false) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); if (isDetail) detail.push(o); return o; }
-  const box = (p, w, h, d, m, x, y, z, det) => mesh(new THREE.BoxGeometry(w, h, d), m, p, x, y, z, det);
+  // caixas com quinas arredondadas (chanfro suave), como peças moldadas de verdade; geometria reaproveitada por tamanho
+  const RBOX = new Map();
+  function rboxGeo(w, h, d) {
+    const k = w + '|' + h + '|' + d; if (RBOX.has(k)) return RBOX.get(k);
+    const b = Math.min(.4, Math.min(w, h, d) * .2); let g;
+    if (b < .06) g = new THREE.BoxGeometry(w, h, d);
+    else {
+      const W = w - 2 * b, H = h - 2 * b, D = d - 2 * b, sh = new THREE.Shape();
+      sh.moveTo(-W / 2, -H / 2); sh.lineTo(W / 2, -H / 2); sh.lineTo(W / 2, H / 2); sh.lineTo(-W / 2, H / 2); sh.closePath();
+      g = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 1 });
+      g.translate(0, 0, -D / 2); g.computeVertexNormals();
+    }
+    RBOX.set(k, g); return g;
+  }
+  const box = (p, w, h, d, m, x, y, z, det) => mesh(rboxGeo(w, h, d), m, p, x, y, z, det);
   const cyl = (p, r, h, m, x, y, z, seg = 24, det) => mesh(new THREE.CylinderGeometry(r, r, h, seg), m, p, x, y, z, det);
 
   // ================= etiquetas (sprites) =================
@@ -989,7 +1004,8 @@ void main(){
   hudBtn('+', .09, .045, () => setZoom3(root.scale.x * 1.35));
   hudBtn('↻', .165, .045, () => { root.rotation.y -= Math.PI / 6; });
   const bTable = hudBtn('Pôr na mesa', 0, .095, () => putOnTable()); bTable.position.y = -.05;
-  function placeHud() {                                            // na borda da frente da montagem, deitada e virada pra ela
+  function placeHud() { HUD.visible = false; }                    // (28/11) a barrinha da frente saiu: os botões foram pro menu do pulso
+  function placeHudOld() {
     if (!root.visible) { HUD.visible = false; return; }
     root.updateMatrixWorld(true); HUD.position.copy(root.localToWorld(V(0, 0, poseName === 'build' ? 70 : 75))).add(V(0, .01, 0));
     HUD.rotation.set(0, root.rotation.y, 0); HUD.rotateX(-.75); HUD.visible = true;
@@ -1003,11 +1019,15 @@ void main(){
     const p = root.position.clone(), r = root.rotation.clone(), sc = root.scale.clone();
     root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1); root.updateMatrixWorld(true);
     localBox.setFromObject(root); localBox.expandByScalar(8);
+    SOLID = []; root.traverse(o => { if (o.isMesh && !o.userData.blob && o.parent !== CARD) SOLID.push(o); });
     root.position.copy(p); root.rotation.copy(r); root.scale.copy(sc); root.updateMatrixWorld(true);
   }
+  // o raio "pega" só se bater numa peça de verdade (placas, fios, componentes), não numa caixa invisível em volta de tudo
+  let SOLID = [];
   function rayHitsModel(m4) {
     if (!root.visible) return false; aim(m4); root.updateMatrixWorld(true);
-    inv.copy(root.matrixWorld).invert(); return xrRay.ray.clone().applyMatrix4(inv).intersectsBox(localBox);
+    inv.copy(root.matrixWorld).invert(); if (!xrRay.ray.clone().applyMatrix4(inv).intersectsBox(localBox)) return false;   // teste rápido antes
+    return xrRay.intersectObjects(SOLID.filter(visible), false).length > 0;
   }
   const saved = {};
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-ar').then(ok => { if (ok) arBtn.hidden = false; else arMsg.textContent = 'Pra ver na mesa, abra esta página no navegador do Meta Quest.'; }).catch(() => {});
@@ -1058,47 +1078,60 @@ void main(){
     const dir = it.clone().sub(ip).add(mt.clone().sub(mp)).normalize();
     return { ok: ri > 1.5 && rm > 1.5 && rr < 1.4 && rp < 1.4 && dir.y < -.5, p: it.clone().add(mt).multiplyScalar(.5) };
   }
+  // Ao fazer o gesto, aparece um anel deitado onde estão as pontas dos dedos. Leve os dedos até o anel e gire em volta
+  // dele, como um botão físico: a bolinha roxa mostra onde você está e a montagem gira junto. Desfazer o gesto some o anel.
+  const DIAL_R = .045;
+  const DIAL = new THREE.Group(); DIAL.visible = false; scene.add(DIAL);
+  DIAL.add(new THREE.Mesh(new THREE.TorusGeometry(DIAL_R, .0035, 12, 72).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, depthTest: false })));
+  for (let i = 0; i < 24; i++) { const a2 = i / 24 * Math.PI * 2, tk = new THREE.Mesh(new THREE.BoxGeometry(.002, .001, i % 6 ? .006 : .011), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7, depthTest: false }));
+    tk.position.set(Math.sin(a2) * (DIAL_R + .009), 0, Math.cos(a2) * (DIAL_R + .009)); tk.rotation.y = a2; DIAL.add(tk); }
+  DIAL.add(new THREE.Mesh(new THREE.SphereGeometry(.003, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })));   // centro
+  const knobDot = new THREE.Mesh(new THREE.SphereGeometry(.008, 16, 12), new THREE.MeshBasicMaterial({ color: 0xb48cff, depthTest: false })); DIAL.add(knobDot);
+  DIAL.traverse(o => o.renderOrder = 45);
   function spinUpdate(frame) {
     if (spin) {
       const f = twoDown(frame, spin.src);
-      if (!f || !f.ok) { if (++spin.miss > 8) spinEnd(); return; }
-      spin.miss = 0; spin.buf.push(f.p); if (spin.buf.length > 40) spin.buf.shift();
-      const c = spin.buf.reduce((acc, q) => acc.add(q), V(0, 0, 0)).multiplyScalar(1 / spin.buf.length), v = f.p.clone().sub(c); v.y = 0;
-      if (spin.buf.length >= 10 && v.length() > .01) {
+      if (!f || !f.ok) { if (++spin.miss > 10) spinEnd(); return; }
+      spin.miss = 0;
+      const v = f.p.clone().sub(DIAL.position); v.y = 0;
+      if (v.length() > .015) {                                     // perto do centro não conta (o ângulo fica instável)
         const th = Math.atan2(v.x, v.z);
-        if (spin.th != null) { let d = th - spin.th; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .8) { root.rotation.y += d * SPIN_GAIN; spin.total += d * SPIN_GAIN; } }
+        knobDot.position.set(Math.sin(th) * DIAL_R, 0, Math.cos(th) * DIAL_R); knobDot.visible = true;
+        if (spin.th != null) { let d = th - spin.th; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < .9) { root.rotation.y += d * SPIN_GAIN; spin.total += d * SPIN_GAIN; } }
         spin.th = th;
-      } else spin.th = null;
+      } else { spin.th = null; knobDot.visible = false; }
       return;
     }
     for (const src of xrSession.inputSources) {
       if (!src.hand || held.has(src) || src === wmSrc) { spinCount.delete(src); continue; }
       const f = twoDown(frame, src), c = f && f.ok ? (spinCount.get(src) || 0) + 1 : 0; spinCount.set(src, c);
-      if (c >= 4) { spin = { src, buf: [], th: null, total: 0, miss: 0 }; spinCount.clear(); return; }
+      if (c >= 4) {
+        spin = { src, th: null, total: 0, miss: 0 }; spinCount.clear();
+        DIAL.position.copy(f.p); DIAL.visible = true; knobDot.visible = false;   // o anel nasce em volta das pontas dos dedos
+        return;
+      }
     }
   }
-  function spinEnd() { spin = null; ring.scale.setScalar(1); }
+  function spinEnd() { spin = null; DIAL.visible = false; }
 
   // ---- menu no pulso: vire a palma de uma mão pra cima (mão aberta) e os botões aparecem em cima dela ----
   const WM = new THREE.Group(); WM.visible = false; scene.add(WM);
   const WMB = [];
   function wmBtn(text, x, y, act) {
-    const w = .086, c = document.createElement('canvas'); c.width = 344; c.height = 128; const g = c.getContext('2d');
-    g.fillStyle = 'rgba(244,246,245,.95)'; rRect(g, 0, 0, c.width, c.height, 40); g.fill();
-    g.fillStyle = '#18211e'; g.font = '600 40px Inter, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, c.height / 2 + 2);
+    const w = .07, c = document.createElement('canvas'); c.width = 280; c.height = 136; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(244,246,245,.96)'; rRect(g, 0, 0, c.width, c.height, 36); g.fill();
+    g.fillStyle = '#18211e'; g.font = `600 ${text.length > 3 ? 34 : 64}px Inter, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const ws = text.split(' '); if (text.length > 12 && ws.length > 1) { g.fillText(ws[0], c.width / 2, c.height / 2 - 19); g.fillText(ws.slice(1).join(' '), c.width / 2, c.height / 2 + 21); } else g.fillText(text, c.width / 2, c.height / 2 + 2);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .032), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .034), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthTest: false }));
     m.renderOrder = 40; m.position.set(x, y, 0); m.userData.act = act; WM.add(m); WMB.push(m); return m;
   }
   const afterChange = () => { if (xrSession) { measureRoot(); syncBlobs(); } };
-  wmBtn('De pé', -.046, .105, () => { $('m-stand').click(); afterChange(); });
-  wmBtn('Deitado', .046, .105, () => { $('m-lie').click(); afterChange(); });
-  wmBtn('Montagem', -.046, .067, () => { $('m-build').click(); afterChange(); });
-  wmBtn('Infravermelho', .046, .067, () => { $('b-opt').click(); afterChange(); });
-  wmBtn('Separar peças', -.046, .029, () => setExplode(explode < .5 ? 1 : 0));
-  wmBtn('Nomes', .046, .029, () => $('b-pins').click());
-  wmBtn('Tamanho real', -.046, -.009, () => setZoom3(.001));
-  wmBtn('Pôr na mesa', .046, -.009, () => putOnTable());
+  const X3 = [-.076, 0, .076];
+  [['De pé', () => { $('m-stand').click(); afterChange(); }], ['Deitado', () => { $('m-lie').click(); afterChange(); }], ['Montagem', () => { $('m-build').click(); afterChange(); }]].forEach(([t2, f], i) => wmBtn(t2, X3[i], .15, f));
+  [['−', () => setZoom3(root.scale.x / 1.35)], ['Tamanho real', () => setZoom3(.001)], ['+', () => setZoom3(root.scale.x * 1.35)]].forEach(([t2, f], i) => wmBtn(t2, X3[i], .11, f));
+  [['↺', () => { root.rotation.y += Math.PI / 6; }], ['Pôr na mesa', () => putOnTable()], ['↻', () => { root.rotation.y -= Math.PI / 6; }]].forEach(([t2, f], i) => wmBtn(t2, X3[i], .07, f));
+  [['Infra-vermelho', () => { $('b-opt').click(); afterChange(); }], ['Separar peças', () => setExplode(explode < .5 ? 1 : 0)], ['Nomes', () => $('b-pins').click()]].forEach(([t2, f], i) => wmBtn(t2, X3[i], .03, f));
   let wmSrc = null, wmMiss = 0; const wmCount = new Map();
   function wristMenu(frame) {
     const head = V(0, 0, 0); renderer.xr.getCamera(camera).getWorldPosition(head);
@@ -1108,18 +1141,21 @@ void main(){
       const h = src.hand, w = jpos(frame, h, 'wrist'), mk = jpos(frame, h, 'middle-finger-phalanx-proximal'); if (!w || !mk) continue;
       const n = palmNormal(frame, src, w.clone()); if (!n) continue;
       const open = fingerRatio(frame, h, 'index', w) > 1.5 && fingerRatio(frame, h, 'middle', w) > 1.5;
-      const ok = open && n.y > (wmSrc === src ? .45 : .7);           // pra abrir: palma bem pra cima; pra continuar: basta continuar mais ou menos
+      const ok = (open || wmSrc === src) && n.y > (wmSrc === src ? .3 : .7);           // pra abrir: palma bem pra cima; pra continuar: basta continuar mais ou menos
       const c = ok ? (wmCount.get(src) || 0) + 1 : 0; wmCount.set(src, c);
       if (c >= (wmSrc === src ? 1 : 6) && (!wmSrc || wmSrc === src)) found = { src, w, mk, n };
     }
     if (found) {
       wmSrc = found.src; wmMiss = 0;
-      WM.position.copy(found.w.clone().lerp(found.mk, .6)).addScaledVector(found.n, .07); WM.lookAt(head); WM.visible = true;
-    } else if (wmSrc && ++wmMiss > 10) { wmSrc = null; WM.visible = false; }
+      // o menu segue a mão suavemente (sem tremer), um pouco acima da palma, virado pra você
+      const target = found.w.clone().lerp(found.mk, .6).addScaledVector(found.n, .05);
+      if (!WM.visible) WM.position.copy(target); else WM.position.lerp(target, .35);
+      WM.lookAt(head); WM.visible = true;
+    } else if (wmSrc && ++wmMiss > 30) { wmSrc = null; WM.visible = false; }
   }
 
   // ---- respostas visuais: contorno da montagem e texto do que está acontecendo ----
-  const outline = new THREE.Box3Helper(localBox, 0xffffff); outline.visible = false; outline.material.transparent = true; root.add(outline);
+  const outline = { visible: false, material: { color: new THREE.Color(), opacity: 1 } };   // (o contorno quadrado saiu: o retorno agora é o raio branco e o brilho)
   function textSprite() {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); sp.renderOrder = 50; sp.visible = false;
@@ -1141,7 +1177,8 @@ void main(){
     // contorno: branco = dá pra pegar; roxo = segurando, girando ou mudando o tamanho
     const hover = ctls.some(c => c.visible && !btnFromRay(c.matrixWorld) && rayHitsModel(c.matrixWorld));
     const busy = grab || two || spin;
-    outline.visible = !!(busy || hover); outline.material.color.setHex(busy ? 0xb48cff : 0xffffff); outline.material.opacity = busy ? 1 : .55;
+    // segurando: um brilho roxo bem leve nas placas (em vez do quadrado)
+    const glow = busy ? .12 : 0; if (glow !== feedback.g) { feedback.g = glow; [M.pcbBlue, M.pcbBlack, M.pcbRed].forEach(m => m.emissive.setRGB(glow * .7, glow * .55, glow)); }
     const msg = two ? 'Zoom ' + (root.scale.x / .001).toFixed(1).replace('.', ',') + '×' : spin ? 'Girando ' + Math.round(spin.total * 180 / Math.PI) + '°' : grab ? (snapped ? 'Na mesa' : 'Movendo') : '';
     if (msg) { setText(gestTag, msg); root.updateMatrixWorld(true); gestTag.position.copy(root.localToWorld(V(0, localBox.max.y + 12, 0))).add(V(0, .03, 0)); }
     gestTag.visible = !!msg;
@@ -1168,7 +1205,7 @@ void main(){
       let best = null;
       for (const b of btns) {
         const loc = b.worldToLocal(tip.clone()), g = b.geometry.parameters;
-        if (Math.abs(loc.x) > g.width / 2 || Math.abs(loc.y) > g.height / 2) continue;
+        if (Math.abs(loc.x) > g.width / 2 + .004 || Math.abs(loc.y) > g.height / 2 + .004) continue;
         const n = V(0, 0, 1).transformDirection(b.matrixWorld), depth = tip.clone().sub(b.getWorldPosition(V(0, 0, 0))).dot(n);   // metros na frente (+) ou atrás (−)
         if (depth > -.03 && depth < .04 && (!best || Math.abs(depth) < Math.abs(best.depth))) best = { b, depth };
       }
@@ -1249,7 +1286,6 @@ void main(){
       ring.visible = false; snapped = false;
       if (grab) { const e = srcHits.get(grab.src), h = e && e.hit;
         if (h && Math.abs(root.position.y - h.y) < SNAP) { root.position.y = h.y; ring.position.set(root.position.x, h.y + .002, root.position.z); ring.visible = true; snapped = true; } }
-      if (spin) { ring.position.set(root.position.x, root.position.y + .002, root.position.z); ring.scale.setScalar(2.2); ring.visible = true; }
       for (const src of xrSession.inputSources) { const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
         const ax = gp.axes[2], ay = gp.axes[3];
         if (Math.abs(ay) > .3 && Math.abs(ay) > Math.abs(ax)) setZoom3(root.scale.x * Math.exp(-ay * dt * 1.4));
