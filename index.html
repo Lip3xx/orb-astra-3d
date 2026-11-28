@@ -104,7 +104,7 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
     <div><b>De pé</b>As telas ficam presas numa moldura frontal, e o ESP32 fica deitado na base, atrás delas. O infravermelho fica numa plaquinha soldada, ao lado.</div>
     <div><b>Montagem</b>As placas ficam de costas, com os pinos pra cima, como você segura pra encaixar os jumpers. Cada fio passa numa altura própria, e o passo a passo acende uma ligação por vez, com o nome do pino nas duas pontas.</div>
     <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. Atrás ela tem uma peça Q1 que quase certamente é um regulador de 3,3 V (junto do jumper J1 aberto), por isso vai no VIN (5V). Confirme quando chegar: leia a marcação do Q1 (ex.: AMS1117-3.3 ou 662K) ou ligue só a tela no VIN e meça cerca de 3,3 V na aba do Q1 antes de ligar o resto.</div>
-    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mudar de lugar, aponte o raio pra mesa (ou pra onde quiser) e aperte o gatilho ou faça pinça. Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa. Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
+    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mudar de lugar, aponte o raio pra mesa (ou pra onde quiser) e aperte o gatilho ou faça pinça. Zoom: segure os dois gatilhos (ou faça pinça com as duas mãos) e afaste ou aproxime as mãos; o analógico pra cima ou pra baixo também funciona, e a barrinha na frente da montagem tem −, + e "Tamanho real" (volta ao tamanho de verdade). Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa. Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
   </div>
 </div>
 
@@ -910,10 +910,31 @@ void main(){
   const xrRay = new THREE.Raycaster(), xm = new THREE.Matrix4();
   const ctls = [0, 1].map(i => { const c = renderer.xr.getController(i);
     c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, -1.2)]), new THREE.LineBasicMaterial({ color: 0xb48cff, transparent: true, opacity: .85 }))); scene.add(c); return c; });
+  // ---- zoom no AR: barrinha "−  Tamanho real  +" na frente da montagem (não cresce junto com ela) ----
+  const ZMIN = .0003, ZMAX = .012;
+  const HUD = new THREE.Group(); HUD.visible = false; scene.add(HUD);
+  const HUDB = [];
+  function hudBtn(text, x, w, act) {
+    const c = document.createElement('canvas'); c.width = Math.round(w * 4000); c.height = 160; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(244,246,245,.95)'; rRect(g, 0, 0, c.width, c.height, 56); g.fill();
+    g.fillStyle = '#18211e'; g.font = `600 ${text.length > 2 ? 62 : 110}px Inter, "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, c.height / 2 + 4);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, .04), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+    m.position.x = x; m.userData.act = act; HUD.add(m); HUDB.push(m); return m;
+  }
+  const setZoom3 = s => root.scale.setScalar(Math.min(ZMAX, Math.max(ZMIN, s)));
+  hudBtn('−', -.075, .045, () => setZoom3(root.scale.x / 1.35));
+  hudBtn('Tamanho real', 0, .095, () => setZoom3(.001));
+  hudBtn('+', .075, .045, () => setZoom3(root.scale.x * 1.35));
+  function placeHud() {                                            // na borda da frente da montagem, deitada e virada pra você
+    if (!root.visible) { HUD.visible = false; return; }
+    root.updateMatrixWorld(true); HUD.position.copy(root.localToWorld(V(0, 0, poseName === 'build' ? 70 : 75))).add(V(0, .01, 0));
+    HUD.rotation.set(0, root.rotation.y, 0); HUD.rotateX(-.75); HUD.visible = true;
+  }
   function btnFromRay(m4) {
-    if (!CARD.visible || !root.visible) return null;
+    if (!root.visible) return null;
     xrRay.ray.origin.setFromMatrixPosition(m4); xrRay.ray.direction.set(0, 0, -1).transformDirection(m4);
-    return xrRay.intersectObjects(BTN.filter(visible), false)[0] || null;
+    return xrRay.intersectObjects((CARD.visible ? BTN : []).concat(HUD.visible ? HUDB : []).filter(visible), false)[0] || null;
   }
   const reticle = new THREE.Mesh(new THREE.RingGeometry(.035, .045, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xb48cff }));
   reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
@@ -923,7 +944,11 @@ void main(){
   function placeAt(pos) { const cam = renderer.xr.getCamera(camera), c = V(0, 0, 0); cam.getWorldPosition(c); root.position.copy(pos); root.rotation.set(0, Math.atan2(c.x - pos.x, c.z - pos.z), 0); root.visible = true; }
   // detecção de superfície (hit-test) a partir do raio de cada controle/mão. Se o Quest não achar a mesa
   // (sem configuração de espaço, por exemplo), a montagem vai pra 60 cm na direção do raio: nunca fica sem aparecer.
-  const srcHits = new Map();
+  const srcHits = new Map(), held = new Set(), skipSel = new Set(); let pinch2 = null;
+  function handsDist(frame, a, b) {
+    const ref = renderer.xr.getReferenceSpace(), pa = frame && frame.getPose(a.gripSpace || a.targetRaySpace, ref), pb = frame && frame.getPose(b.gripSpace || b.targetRaySpace, ref);
+    if (!pa || !pb) return 0; const p = pa.transform.position, q = pb.transform.position; return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+  }
   async function addSrc(src) {
     if (!xrSession || !src.targetRaySpace || srcHits.has(src)) return;
     const e = { hs: null, m: null }; srcHits.set(src, e);
@@ -938,7 +963,14 @@ void main(){
     root.scale.setScalar(poseName === 'build' ? .002 : .001); root.visible = false; firstFrame = true;   // montagem com o dobro do tamanho, pra ler os pinos
     renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(xrSession);
     // gatilho/pinça: num botão do cartão, aperta o botão; em qualquer outro lugar, leva a montagem pra onde o raio aponta
+    // dois gatilhos (ou duas pinças) ao mesmo tempo: afastar as mãos aumenta, aproximar diminui
+    xrSession.addEventListener('selectstart', ev => {
+      held.add(ev.inputSource);
+      if (held.size === 2) { const [a, b] = [...held]; const d = handsDist(ev.frame, a, b); if (d) { pinch2 = { a, b, d0: d, s0: root.scale.x }; held.forEach(s => skipSel.add(s)); } }
+    });
+    xrSession.addEventListener('selectend', ev => { held.delete(ev.inputSource); if (pinch2 && (ev.inputSource === pinch2.a || ev.inputSource === pinch2.b)) pinch2 = null; });
     xrSession.addEventListener('select', ev => {
+      if (skipSel.has(ev.inputSource)) { skipSel.delete(ev.inputSource); return; }   // fim do zoom com as duas mãos: não move a montagem
       const pose = ev.frame && ev.frame.getPose(ev.inputSource.targetRaySpace, renderer.xr.getReferenceSpace());
       if (!pose) return;
       xm.fromArray(pose.transform.matrix);
@@ -951,7 +983,7 @@ void main(){
     xrSession.addEventListener('inputsourceschange', ev => { ev.added.forEach(addSrc); ev.removed.forEach(s => { const e = srcHits.get(s); if (e && e.hs) e.hs.cancel(); srcHits.delete(s); }); });
     Array.from(xrSession.inputSources).forEach(addSrc);
     xrSession.addEventListener('end', () => {
-      xrSession = null; srcHits.clear(); reticle.visible = false; table.visible = true;
+      xrSession = null; srcHits.clear(); held.clear(); skipSel.clear(); pinch2 = null; HUD.visible = false; reticle.visible = false; table.visible = true;
       camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix();
       root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.visible = true;
       camera.position.copy(HOME.pos); controls.target.copy(HOME.target); applyTheme(); applyQuality(quality); resize();
@@ -975,7 +1007,13 @@ void main(){
       let shown = false; const ref = renderer.xr.getReferenceSpace();
       srcHits.forEach(e => { e.m = null; if (!e.hs) return; const hits = frame.getHitTestResults(e.hs), pose = hits.length ? hits[0].getPose(ref) : null;
         if (pose) { e.m = new THREE.Matrix4().fromArray(pose.transform.matrix); if (!shown) { reticle.matrix.copy(e.m); shown = true; } } });
-      reticle.visible = shown;
+      reticle.visible = shown && !pinch2;
+      // zoom: com as duas mãos (pinch2) ou empurrando o analógico de qualquer controle pra cima/baixo
+      if (pinch2) { const d = handsDist(frame, pinch2.a, pinch2.b); if (d) setZoom3(pinch2.s0 * d / pinch2.d0); }
+      for (const src of xrSession.inputSources) { const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
+        const ay = gp.axes[3]; if (Math.abs(ay) > .25) setZoom3(root.scale.x * Math.exp(-ay * dt * 1.4)); }
+      placeHud();
+      HUDB.forEach(b => b.scale.setScalar(1)); ctls.forEach(c => { if (!c.visible) return; const hit = btnFromRay(c.matrixWorld); if (hit && HUDB.includes(hit.object)) hit.object.scale.setScalar(1.12); });
       if (CARD.visible) { BTN.forEach(b => b.scale.setScalar(1)); ctls.forEach(c => { if (!c.visible) return; const hit = btnFromRay(c.matrixWorld); if (hit) hit.object.scale.setScalar(1.12); }); }
     } else controls.update();
     // fio do passo atual pulsando
