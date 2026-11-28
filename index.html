@@ -468,16 +468,16 @@ void main(){
     const btex = silk(9, 38, g => { g.fillStyle = '#ffeaea'; g.font = '600 1.15px "IBM Plex Mono", monospace'; g.textAlign = 'left';
       ['VCC','GND','CS','RESET','DC','SDI(MOSI)','SCK','LED','SDO(MISO)','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'].forEach((n, i) => g.fillText(n, -2.6, -16.51 + i * 2.54 + .4)); });
     const back = mesh(new THREE.PlaneGeometry(9, 38), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, 30, 0, -1.62); back.rotation.y = Math.PI;
-    box(ILI, 60.5, 42.5, 2.4, M.bezel, -4, 0, 1.2);                                           // conjunto do display
-    box(ILI, 61, 43, .4, M.white, -4, 0, .1, true);                                           // moldura branca do backlight
-    mesh(new THREE.PlaneGeometry(48.96, 36.72), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -5.5, 0, 2.42);
-    mesh(new THREE.PlaneGeometry(58, 41.5), M.screenGlass, ILI, -4, 0, 2.45).castShadow = false;
+    box(ILI, 54, 40, 2.4, M.bezel, -5, 0, 1.2);                                           // conjunto do display
+    box(ILI, 54.5, 40.5, .4, M.white, -5, 0, .1, true);                                           // moldura branca do backlight
+    mesh(new THREE.PlaneGeometry(44, 33), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -5.5, 0, 2.42);
+    mesh(new THREE.PlaneGeometry(52, 39), M.screenGlass, ILI, -5, 0, 2.45).castShadow = false;
     box(ILI, 25, 25, 2.6, M.steel, -14, 0, -2.9, true);                                       // leitor de cartão SD (atrás)
     box(ILI, 4, 2.5, 1.6, M.chip, 22, 12, -2.4, true); [[22, 6], [22, -6], [24, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
   })();
   const ilN = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'], I = {};
   header(ILI, ilN.map((_, i) => V(35.5 - 3, 16.51 - i * 2.54, 0)), ilN.map((_, i) => i < 8)).forEach((t, i) => I[ilN[i]] = t);
-  label(ILI, 'ILI9341 2.4" · texto', -4, 26, 4, { size: 3.2, bg: 'rgba(176,37,37,.92)', color: '#ffffff', kind: 'title' });
+  label(ILI, 'Tela de texto 320×240', -4, 26, 4, { size: 3.2, bg: 'rgba(176,37,37,.92)', color: '#ffffff', kind: 'title' });
   ilN.slice(0, 8).forEach((n, i) => label(ILI, n, 38.5, 16.51 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= infravermelho numa plaquinha soldada (opcional) =================
@@ -514,15 +514,15 @@ void main(){
     const W = 125, H = 66, x0 = -2.25 - W / 2, y0 = 7;
     const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x0 + W, y0); s.lineTo(x0 + W, y0 + H); s.lineTo(x0, y0 + H); s.closePath();
     const hc = new THREE.Path(); hc.absarc(-38, 40, 16.4, 0, Math.PI * 2, true); s.holes.push(hc);
-    const hr = new THREE.Path(); const rx = 8.7 - 25.5, ry = 40 - 19.4; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 38.8); hr.lineTo(rx + 51, ry + 38.8); hr.lineTo(rx + 51, ry); hr.closePath(); s.holes.push(hr);
+    const hr = new THREE.Path(); const rx = 6.2 - 23, ry = 40 - 17.5; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 35); hr.lineTo(rx + 46, ry + 35); hr.lineTo(rx + 46, ry); hr.closePath(); s.holes.push(hr);
     mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, FRAME, 0, 0, 6.2);
     box(FRAME, W, 6, 96, M.base, -2.25, 3, -35);
   })();
 
   // ================= poses: de pé e deitado =================
   const POSE = {
-    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(14.2, 40, 0), 0], ESP: [V(-2, 6 + 19.7, -48), -Math.PI / 2], IR: [V(43, 6, -70), 0], frame: true },
-    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(14.2, 19.7, 0), -Math.PI / 2], ESP: [V(-2, 19.7, -62), -Math.PI / 2], IR: [V(43, 0, -84), 0], frame: false },
+    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(11.7, 40, 0), 0], ESP: [V(-2, 6 + 19.7, -48), -Math.PI / 2], IR: [V(43, 6, -70), 0], frame: true },
+    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(11.7, 19.7, 0), -Math.PI / 2], ESP: [V(-2, 19.7, -62), -Math.PI / 2], IR: [V(43, 0, -84), 0], frame: false },
   };
   let poseName = 'stand';
   function applyPose(name) {
@@ -640,39 +640,43 @@ void main(){
     tg.save(); rr(x, y, w, h, r); tg.clip(); tg.strokeStyle = 'rgba(255,255,255,.15)'; tg.beginPath(); tg.moveTo(x + r, y + .5); tg.lineTo(x + w - r, y + .5); tg.stroke(); tg.restore();
   }
   function wrap(text, maxW) { const out = []; let line = ''; text.split(' ').forEach(w => { const t = line ? line + ' ' + w : w; if (tg.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
+  // mesmo layout do "tamanho real" do app (320×240, margem 8/10, letras grandes)
   function drawInfo(now) {
-    const d = new Date();
+    const d = new Date(), top = 10;
     tg.textAlign = 'center'; tg.textBaseline = 'alphabetic';
-    tg.fillStyle = INK; tg.font = '200 54px Inter, system-ui, sans-serif';
-    tg.fillText(d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), 160, 60);
+    tg.fillStyle = INK; tg.font = '200 62px Inter, system-ui, sans-serif';
+    tg.fillText(d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), 160, top + 52);
     let ds = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); ds = ds.charAt(0).toUpperCase() + ds.slice(1);
-    tg.fillStyle = MUTED; tg.font = '400 12px Inter, system-ui, sans-serif'; tg.fillText(ds, 160, 79);
+    tg.fillStyle = MUTED; tg.font = '400 15px Inter, system-ui, sans-serif'; tg.fillText(ds, 160, top + 76);
     // cartão "tocando agora"
-    const x = 14, y = 90, w = 292, h = 104; glassBox(x, y, w, h, 16);
-    const art = tg.createLinearGradient(x + 10, y + 10, x + 74, y + 74); art.addColorStop(0, '#ff9a6b'); art.addColorStop(.5, '#b26bff'); art.addColorStop(1, '#3a2a7a');
-    rr(x + 10, y + 10, 64, 64, 9); tg.fillStyle = art; tg.fill();
-    tg.fillStyle = 'rgba(255,255,255,.85)'; tg.beginPath(); tg.arc(x + 42, y + 42, 13, 0, 7); tg.fill(); tg.fillStyle = '#5a3c9a'; tg.beginPath(); tg.arc(x + 42, y + 42, 3, 0, 7); tg.fill();
-    tg.textAlign = 'left'; tg.fillStyle = INK; tg.font = '700 13px Inter, system-ui, sans-serif'; tg.fillText(SONG.titulo, x + 84, y + 26);
-    tg.fillStyle = MUTED; tg.font = '400 11px Inter, system-ui, sans-serif'; tg.fillText(SONG.artista, x + 84, y + 42);
-    const pos = (now / 1000 * 1000 + 61000) % SONG.dur;
-    tg.font = '400 9px Inter, system-ui, sans-serif'; tg.fillText(fmt(pos), x + 84, y + 60); tg.textAlign = 'right'; tg.fillText('-' + fmt(SONG.dur - pos), x + w - 10, y + 60);
-    const bx = x + 108, bw = w - 108 - 44; rr(bx, y + 55, bw, 3.5, 2); tg.fillStyle = 'rgba(255,255,255,.15)'; tg.fill(); rr(bx, y + 55, bw * pos / SONG.dur, 3.5, 2); tg.fillStyle = INK; tg.fill();
-    const cx = x + 84 + (w - 94) / 2, cy = y + 84;
-    [[-44, 13], [0, 15], [44, 13]].forEach(([dx, r], k) => { glassBox(cx + dx - r, cy - r, r * 2, r * 2, r); tg.fillStyle = INK;
-      if (k === 1) { tg.fillRect(cx - 5, cy - 6, 3.4, 12); tg.fillRect(cx + 1.6, cy - 6, 3.4, 12); }
-      else { const s = k === 0 ? -1 : 1; tg.beginPath(); tg.moveTo(cx + dx - 4 * s, cy - 5.5); tg.lineTo(cx + dx + 4 * s, cy); tg.lineTo(cx + dx - 4 * s, cy + 5.5); tg.closePath(); tg.fill(); tg.fillRect(cx + dx + 4.2 * s - (s > 0 ? 0 : 2), cy - 5.5, 2, 11); } });
-    tg.textAlign = 'center'; tg.fillStyle = 'rgba(255,255,255,.35)'; tg.font = '400 10px Inter, system-ui, sans-serif';
-    const cpu = 9 + Math.round(4 * Math.sin(now / 4000)), ram = 41; tg.fillText(`CPU ${cpu}%  ·  RAM ${ram}%`, 160, 212);
-    tg.font = '400 9.5px Inter, system-ui, sans-serif'; tg.fillStyle = 'rgba(255,255,255,.45)'; const tw = tg.measureText('PC conectado').width;
-    tg.fillText('PC conectado', 160 + 5, 229); tg.fillStyle = '#7be0ad'; tg.beginPath(); tg.arc(160 - tw / 2 - 2, 225.5, 3, 0, 7); tg.fill();
+    const x = 10, y = top + 86, w = 300, h = 110; glassBox(x, y, w, h, 16);
+    const ax = x + 8, ay = y + (h - 76) / 2, art = tg.createLinearGradient(ax, ay, ax + 76, ay + 76); art.addColorStop(0, '#ff9a6b'); art.addColorStop(.5, '#b26bff'); art.addColorStop(1, '#3a2a7a');
+    rr(ax, ay, 76, 76, 10); tg.fillStyle = art; tg.fill();
+    tg.fillStyle = 'rgba(255,255,255,.85)'; tg.beginPath(); tg.arc(ax + 38, ay + 38, 15, 0, 7); tg.fill(); tg.fillStyle = '#5a3c9a'; tg.beginPath(); tg.arc(ax + 38, ay + 38, 3.5, 0, 7); tg.fill();
+    const rx = ax + 76 + 11, rw = x + w - 8 - rx;
+    tg.textAlign = 'left'; tg.fillStyle = INK; tg.font = '700 18px Inter, system-ui, sans-serif'; tg.fillText(SONG.titulo, rx, y + 27);
+    tg.fillStyle = MUTED; tg.font = '400 14px Inter, system-ui, sans-serif'; tg.fillText(SONG.artista, rx, y + 46);
+    const pos = (now + 61000) % SONG.dur;
+    tg.font = '400 11px Inter, system-ui, sans-serif'; tg.fillText(fmt(pos), rx, y + 64); tg.textAlign = 'right'; tg.fillText('-' + fmt(SONG.dur - pos), rx + rw, y + 64);
+    const bx = rx + 30, bw = rw - 66; rr(bx, y + 59, bw, 5, 2.5); tg.fillStyle = 'rgba(255,255,255,.15)'; tg.fill(); rr(bx, y + 59, bw * pos / SONG.dur, 5, 2.5); tg.fillStyle = INK; tg.fill();
+    const cx = rx + rw / 2, cy = y + 88;
+    [[-48, 14], [0, 16], [48, 14]].forEach(([dx, r], k) => { glassBox(cx + dx - r, cy - r, r * 2, r * 2, r); tg.fillStyle = INK;
+      if (k === 1) { tg.fillRect(cx - 5.5, cy - 7, 4, 14); tg.fillRect(cx + 1.5, cy - 7, 4, 14); }
+      else { const s = k === 0 ? -1 : 1; tg.beginPath(); tg.moveTo(cx + dx - 4.5 * s, cy - 6); tg.lineTo(cx + dx + 4.5 * s, cy); tg.lineTo(cx + dx - 4.5 * s, cy + 6); tg.closePath(); tg.fill(); tg.fillRect(cx + dx + (s > 0 ? 4.7 : -6.7), cy - 6, 2, 12); } });
+    // rodapé: CPU/RAM e "PC conectado" na mesma linha
+    const cpu = 9 + Math.round(4 * Math.sin(now / 4000)), t1 = `CPU ${cpu}%  ·  RAM 41%`, t2 = 'PC conectado';
+    tg.font = '400 12px Inter, system-ui, sans-serif'; const w1 = tg.measureText(t1).width, w2 = tg.measureText(t2).width + 13, fx = 160 - (w1 + 14 + w2) / 2, fy = y + h + 18;
+    tg.textAlign = 'left'; tg.fillStyle = 'rgba(255,255,255,.35)'; tg.fillText(t1, fx, fy);
+    tg.fillStyle = '#7be0ad'; tg.beginPath(); tg.arc(fx + w1 + 14 + 3.5, fy - 4, 3.5, 0, 7); tg.fill();
+    tg.fillStyle = 'rgba(255,255,255,.45)'; tg.fillText(t2, fx + w1 + 14 + 13, fy);
   }
   function drawText(user, reply, ph) {
     tg.textAlign = 'left'; tg.textBaseline = 'alphabetic';
-    let y = 30;
-    if (user) { tg.fillStyle = 'rgba(255,255,255,.4)'; tg.font = '400 12px Inter, system-ui, sans-serif'; wrap(user, 290).slice(0, 3).forEach(l => { tg.fillText(l, 15, y); y += 16; }); y += 10; }
-    tg.fillStyle = ph ? MUTED : INK; tg.font = '400 17px Inter, system-ui, sans-serif';
-    const lines = wrap(reply || '', 290), max = Math.floor((232 - y) / 23.5);
-    lines.slice(Math.max(0, lines.length - max)).forEach(l => { y += 21; tg.fillText(l, 15, y); y += 2.5; });
+    let y = 8;
+    if (user) { tg.fillStyle = 'rgba(255,255,255,.4)'; tg.font = '400 16px Inter, system-ui, sans-serif'; wrap(user, 300).slice(0, 2).forEach(l => { y += 17; tg.fillText(l, 10, y); y += 3; }); y += 6; }
+    tg.fillStyle = ph ? MUTED : INK; tg.font = '400 24px Inter, system-ui, sans-serif';
+    const lines = wrap(reply || '', 300), lh = 30.7, max = Math.floor((232 - y) / lh);
+    lines.slice(Math.max(0, lines.length - max)).forEach(l => { y += 24; tg.fillText(l, 10, y); y += lh - 24; });
   }
   // roteiro da demonstração: informações → ouvindo → pensando → falando → resposta parada → informações
   const SCRIPT = [['info', 'idle', 12], ['listen', 'listening', 3], ['think', 'thinking', 3.5], ['speak', 'speaking', 9], ['hold', 'idle', 9]];
