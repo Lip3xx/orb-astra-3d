@@ -929,7 +929,7 @@ void main(){
     Object.assign(saved, { near: camera.near, far: camera.far });
     scene.background = null; table.visible = false; grid.visible = false; tip.hidden = true; renderer.shadowMap.enabled = false; sun.castShadow = false;
     camera.near = .01; camera.far = 50; camera.updateProjectionMatrix();
-    root.scale.setScalar(poseName === 'build' ? .002 : .001); root.visible = false;   // montagem com o dobro do tamanho, pra ler os pinos firstFrame = true; placed = false; moving = false; bMove.visible = true;
+    root.scale.setScalar(poseName === 'build' ? .002 : .001); root.visible = false; firstFrame = true; placed = false; moving = false; bMove.visible = true;   // montagem com o dobro do tamanho, pra ler os pinos
     renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(xrSession);
     // gatilho/pinça: primeiro os botões do cartão; no modo montagem só muda a peça de lugar antes de colocar ou depois de "Mover"
     xrSession.addEventListener('select', ev => {
