@@ -40,6 +40,10 @@ header { display: grid; gap: 8px; }
 .chip { font: 500 13px var(--f-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--sel); color: var(--selink); border-color: var(--sel); }
 button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
+.stepbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); }
+.st-txt { flex: 1 1 280px; display: grid; gap: 2px; min-width: 0; }
+.st-txt b { font-family: var(--f-display); font-size: 17px; font-weight: 600; }
+.st-txt .muted { font-size: 14px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 16px; height: 5px; border-radius: 3px; display: inline-block; }
@@ -62,8 +66,15 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
     <div class="hint">Arraste pra girar · pinça ou roda pra zoom · dois dedos ou botão direito pra mover</div>
   </div>
 
+  <div class="stepbar" id="stepbar" hidden>
+    <button class="chip" id="st-prev">◀ Voltar</button>
+    <div class="st-txt" aria-live="polite"><span class="eyebrow" id="st-num"></span><b id="st-main"></b><span class="muted" id="st-sub"></span></div>
+    <button class="chip" id="st-all">Tudo</button>
+    <button class="chip" id="st-next" aria-pressed="true">Próximo ▶</button>
+  </div>
+
   <div class="controls" role="toolbar" aria-label="Controles do 3D">
-    <div class="grp"><span>Posição</span><div class="seg"><button id="m-stand" aria-pressed="true">De pé</button><button id="m-lie" aria-pressed="false">Deitado</button></div></div>
+    <div class="grp"><span>Posição</span><div class="seg"><button id="m-stand" aria-pressed="true">De pé</button><button id="m-lie" aria-pressed="false">Deitado</button><button id="m-build" aria-pressed="false">Montagem</button></div></div>
     <div class="grp"><span>Gráficos</span><div class="seg"><button id="q-real" aria-pressed="true">Realista</button><button id="q-simple" aria-pressed="false">Simples</button></div></div>
     <div class="grp"><span>Tela</span><div class="seg"><button id="s-auto" aria-pressed="true">Automático</button><button id="s-info" aria-pressed="false">Informações</button><button id="s-chat" aria-pressed="false">Conversa</button></div></div>
   </div>
@@ -91,7 +102,9 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
     <div><b>As telas</b>A tela redonda roda o mesmo desenho da orb da Astra. A de texto repete o modo cabeceira: relógio, data, música tocando e uso do PC; quando a Astra fala, mostra a conversa.</div>
     <div><b>Tamanhos aproximados</b>As peças estão em milímetros, nas medidas típicas. Serve pra visualizar, não pra conferir encaixe.</div>
     <div><b>De pé</b>As telas ficam presas numa moldura frontal, e o ESP32 fica deitado na base, atrás delas. O infravermelho fica numa plaquinha soldada, ao lado.</div>
-    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". Aponte pra mesa e aperte o gatilho (ou faça pinça) pra colocar a montagem em tamanho real.</div>
+    <div><b>Montagem</b>As placas ficam de costas, com os pinos pra cima, como você segura pra encaixar os jumpers. Cada fio passa numa altura própria, e o passo a passo acende uma ligação por vez, com o nome do pino nas duas pontas.</div>
+    <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. Atrás ela tem uma peça Q1 que quase certamente é um regulador de 3,3 V (junto do jumper J1 aberto), por isso vai no VIN (5V). Confirme quando chegar: leia a marcação do Q1 (ex.: AMS1117-3.3 ou 662K) ou ligue só a tela no VIN e meça cerca de 3,3 V na aba do Q1 antes de ligar o resto.</div>
+    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". Aponte pra mesa e aperte o gatilho (ou faça pinça) pra colocar a montagem em tamanho real. Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa, pra ler os nomes dos pinos. Na Montagem, mire o raio nos botões do cartão (Voltar, Próximo, Tudo, Mover); o botão lateral do controle também avança. Depois de colocada, ela só muda de lugar com "Mover".</div>
   </div>
 </div>
 
@@ -359,7 +372,11 @@ void main(){
 
   // ================= etiquetas (sprites) =================
   const labels = [];
-  function label(parent, text, x, y, z, { size = 3, color = '#18211e', bg = 'rgba(255,255,255,.9)', kind = 'name' } = {}) {
+  function label(parent, text, x, y, z, o = {}) {
+    const kind = o.kind || 'name', s = sprite(text, Object.assign({ depth: kind !== 'title' }, o));
+    s.position.set(x, y, z); s.userData.kind = kind; parent.add(s); labels.push(s); return s;
+  }
+  function sprite(text, { size = 3, color = '#18211e', bg = 'rgba(255,255,255,.9)', depth = true } = {}) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), fs = 46;
     g.font = `600 ${fs}px "IBM Plex Mono", Consolas, monospace`;
     const w = Math.ceil(g.measureText(text).width) + (bg ? 28 : 8); c.width = w; c.height = fs + 22;
@@ -367,8 +384,8 @@ void main(){
     if (bg) { g.fillStyle = bg; const r = 14; g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, c.height, r); g.arcTo(w, c.height, 0, c.height, r); g.arcTo(0, c.height, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.fill(); }
     g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, bg ? 14 : 4, c.height / 2 + 2);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: kind !== 'title', transparent: true }));
-    s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; s.position.set(x, y, z); s.userData.kind = kind; parent.add(s); labels.push(s); return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: depth, transparent: true }));
+    s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; return s;
   }
 
   // textura de serigrafia (texto branco impresso na placa)
@@ -397,7 +414,7 @@ void main(){
   const ESP = new THREE.Group(); root.add(ESP);
   const espL = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
   const espR = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
-  const usedE = new Set(['LD32','LD33','LD25','LD26','LD27','LD14','LD13','LGND','LVIN','RD23','RD18','RD5','RD4','RGND','R3V3']);
+  const usedE = new Set(['LD32','LD25','LD26','LD27','LD14','LD13','LGND','LVIN','RD23','RD18','RD5','RD4','RGND','R3V3']);
   (function buildESP() {
     const tex = silk(52, 28.4, g => {
       g.fillStyle = '#e9ecee'; g.font = '600 1.35px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
@@ -430,7 +447,10 @@ void main(){
   const E = {};
   header(ESP, espL.map((_, i) => V(-17.78 + i * 2.54, -12.7, 0)), espL.map(n => usedE.has('L' + n))).forEach((t, i) => E['L' + espL[i]] = t);
   header(ESP, espR.map((_, i) => V(-17.78 + i * 2.54, 12.7, 0)), espR.map(n => usedE.has('R' + n))).forEach((t, i) => E['R' + espR[i]] = t);
-  label(ESP, 'ESP32', 0, 0, 16, { size: 4, bg: 'rgba(20,24,26,.88)', color: '#eef2f0' });
+  const tESP = label(ESP, 'ESP32', 0, 0, 16, { size: 4, bg: 'rgba(20,24,26,.88)', color: '#eef2f0' });
+  // nomes de todos os pinos do ESP32 (só no modo montagem, quando ele fica de costas e a serigrafia some)
+  espL.forEach((n, i) => label(ESP, n, -17.78 + i * 2.54, -17.4, -3, { size: 1.4, kind: 'esp', bg: usedE.has('L' + n) ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.45)' }));
+  espR.forEach((n, i) => label(ESP, n, -17.78 + i * 2.54, 17.4, -3, { size: 1.4, kind: 'esp', bg: usedE.has('R' + n) ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.45)' }));
 
   // ================= tela da orb (GC9A01) =================
   const GC = new THREE.Group(); root.add(GC);
@@ -454,11 +474,12 @@ void main(){
   const cab = mesh(capGeo, M.glass, GC, 0, 0, 1.7 + 8 - capR); cab.rotation.x = Math.PI / 2; cab.castShadow = false;
   const gcN = ['VCC','GND','SCL','SDA','DC','CS','RST','BL'], G = {};
   header(GC, gcN.map((_, i) => V(-8.89 + i * 2.54, -24.5, 0)), gcN.map(() => true)).forEach((t, i) => G[gcN[i]] = t);
-  label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff', kind: 'title' });
+  const tGC = label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff', kind: 'title' });
   gcN.forEach((n, i) => label(GC, n, -8.89 + i * 2.54, -29.5, -10, { size: 1.5, kind: 'pin' }));
 
-  // ================= tela de texto: ST7789 2.4" (placa 71 x 42,5 mm, 8 pinos, sem touch) =================
-  // Deitada de lado: pinos na ponta da direita, fita do display (FPC) na ponta da esquerda, junto da orb.
+  // ================= tela de texto: ST7789 2.4" GMT024-10 V2.1 (placa 71 x 42,5 mm, 7 pinos, sem touch, sem pino de brilho) =================
+  // Pinos (o 1 é a ilha quadrada): GND, VCC, SCK, SDA, RST, DC, CS. Atrás tem o Q1 (SOT-223, quase certamente regulador 3,3 V) e o jumper J1 aberto.
+  // Deitada de lado: pinos na ponta da direita (GND em cima), fita do display (FPC) na ponta da esquerda, junto da orb.
   // Área que acende: 48,96 x 36,72 mm, deslocada para o lado dos pinos (a fita ocupa ~9 mm do outro lado).
   const ILI = new THREE.Group(); root.add(ILI);
   const txtCv = document.createElement('canvas'); txtCv.width = 640; txtCv.height = 480;
@@ -468,23 +489,26 @@ void main(){
     [[30.5, -18], [30.5, 18]].forEach(([x, y]) => { const h = new THREE.Path(); h.absarc(x, y, 1.5, 0, Math.PI * 2, true); shape.holes.push(h); });
     mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }), M.pcbBlack, ILI, 0, 0, -1.6);
     const btex = silk(9, 24, g => { g.fillStyle = '#e9ecee'; g.font = '600 1.3px "IBM Plex Mono", monospace'; g.textAlign = 'left';
-      ['GND','VCC','SCL','SDA','RES','DC','CS','BLK'].forEach((n, i) => g.fillText(n, -1.2, -8.89 + i * 2.54 + .45)); });
+      ['GND','VCC','SCK','SDA','RST','DC','CS'].forEach((n, i) => g.fillText(n, -1.2, -7.62 + i * 2.54 + .45)); });
     const back = mesh(new THREE.PlaneGeometry(9, 24), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, 28, 0, -1.62); back.rotation.y = Math.PI;
-    const ttex = silk(30, 6, g => { g.fillStyle = '#e9ecee'; g.font = '600 1.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('2.4" TFT SPI 240x320', 0, 0); });
-    const back2 = mesh(new THREE.PlaneGeometry(30, 6), new THREE.MeshStandardMaterial({ map: ttex, transparent: true, roughness: .45 }), ILI, -6, 12, -1.62); back2.rotation.y = Math.PI;
+    const ttex = silk(30, 9, g => { g.fillStyle = '#e9ecee'; g.font = '600 1.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('2.4" TFT SPI 240X320', 0, -2.2); g.fillText('GMT024-10', 0, 0); g.fillText('V2.1', 0, 2.2); });
+    const back2 = mesh(new THREE.PlaneGeometry(30, 9), new THREE.MeshStandardMaterial({ map: ttex, transparent: true, roughness: .45 }), ILI, -6, 10, -1.62); back2.rotation.y = Math.PI;
+    // regulador Q1 (SOT-223) e jumper J1 aberto, atrás
+    box(ILI, 6.5, 3.5, 1.6, M.chip, 16, 0, -2.4, true); box(ILI, 3, 6.5, .3, M.tin, 16 + 4.6, 0, -1.75, true);
+    [-2.3, 0, 2.3].forEach(y => box(ILI, 2, .7, .3, M.tin, 16 - 4.2, y, -1.75, true));
+    [-.9, .9].forEach(y => box(ILI, 1.2, 1.2, .1, M.tin, 21.5, 5 + y, -1.65, true));
     box(ILI, 60.3, 42, 2.4, M.bezel, -5.35, 0, 1.2);                                          // vidro do display
     box(ILI, 60.8, 42.4, .4, M.white, -5.35, 0, .1, true);                                    // moldura branca do backlight
     box(ILI, 1.2, 16, 2.8, mat(0xd9a531, { roughness: .4 }), -36.1, 0, .9, true);             // fita (FPC) dobrada na ponta
     mesh(new THREE.PlaneGeometry(48.96, 36.72), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -2.2, 0, 2.42);
     mesh(new THREE.PlaneGeometry(59.5, 41.5), M.screenGlass, ILI, -5.35, 0, 2.45).castShadow = false;
-    box(ILI, 3, 3, 1, M.chip, 18, 8, -2.1, true); box(ILI, 2.4, 1.4, 1, M.chip, 18, -8, -2.1, true);
-    [[22, 4], [22, -4], [14, 12], [14, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
+    [[10, -6], [10, -9]].forEach(([x, y]) => box(ILI, 2.4, 1.2, .7, M.res, x, y, -1.95, true));   // R1, R2 (luz de fundo)
+    box(ILI, 1.6, .8, .7, M.cap, 21.5, -4, -1.95, true);                                         // C1
   })();
-  const ilN = ['GND','VCC','SCL','SDA','RES','DC','CS','BLK'], I = {};
-  header(ILI, ilN.map((_, i) => V(33, 8.89 - i * 2.54, 0)), ilN.map(() => true)).forEach((t, i) => I[ilN[i]] = t);
-  Object.assign(I, { SCK: I.SCL, SDI: I.SDA, RESET: I.RES, LED: I.BLK });          // nomes usados nos fios
-  label(ILI, 'ST7789 2.4" · texto (7 cm)', -4, 26, 4, { size: 3.2, bg: 'rgba(30,32,36,.92)', color: '#ffffff', kind: 'title' });
-  ilN.forEach((n, i) => label(ILI, n, 38.8, 8.89 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
+  const ilN = ['GND','VCC','SCK','SDA','RST','DC','CS'], I = {};
+  header(ILI, ilN.map((_, i) => V(33, 7.62 - i * 2.54, 0)), ilN.map(() => true)).forEach((t, i) => I[ilN[i]] = t);
+  const tILI = label(ILI, 'ST7789 2.4" · texto (7 cm)', -4, 26, 4, { size: 3.2, bg: 'rgba(30,32,36,.92)', color: '#ffffff', kind: 'title' });
+  ilN.forEach((n, i) => label(ILI, n, 38.8, 7.62 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= infravermelho numa plaquinha soldada (opcional) =================
   const IR = new THREE.Group(); root.add(IR);
@@ -525,16 +549,25 @@ void main(){
     box(FRAME, W, 6, 96, M.base, -5.4, 3, -35);
   })();
 
-  // ================= poses: de pé e deitado =================
+  // ================= poses: de pé, deitado e montagem =================
+  // Cada peça: [posição, giro em X, giro em Y, giro em Z]. Na montagem as placas ficam de costas (pinos pra cima),
+  // afastadas, com os pinos das telas virados pro ESP32: é como você segura cada uma pra encaixar os jumpers.
+  const R90 = Math.PI / 2;
   const POSE = {
-    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(10.9, 40, 0), 0], ESP: [V(-8, 6 + 19.7, -48), -Math.PI / 2], IR: [V(36, 6, -70), 0], frame: true },
-    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(10.9, 19.7, 0), -Math.PI / 2], ESP: [V(-8, 19.7, -62), -Math.PI / 2], IR: [V(36, 0, -84), 0], frame: false },
+    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(10.9, 40, 0), 0], ESP: [V(-8, 6 + 19.7, -48), -R90], IR: [V(36, 6, -70), 0], frame: true },
+    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -R90], ILI: [V(10.9, 19.7, 0), -R90], ESP: [V(-8, 19.7, -62), -R90], IR: [V(36, 0, -84), 0], frame: false },
+    build: { floor: 0, GC: [V(-82, 9.8, 0), R90, 0, R90], ILI: [V(92, 2.6, 0), R90, 0, Math.PI], ESP: [V(0, 3.5, 0), R90], IR: [V(0, 0, -62), 0, Math.PI, 0], frame: false },
   };
+  // onde ficam os títulos em cada pose (na montagem vão pras costas das placas, que ficam pra cima)
+  const TITLES = [[tGC, tGC.position.clone(), V(0, 10, -14)], [tILI, tILI.position.clone(), V(-12, 0, -9)], [tESP, tESP.position.clone(), V(8, 0, -7)]];
+  const CAM = { stand: HOME, lie: HOME, build: { pos: V(8, 300, 250), target: V(6, 30, -20) } };
   let poseName = 'stand';
   function applyPose(name) {
-    poseName = name; const P = POSE[name];
-    [['GC', GC], ['ILI', ILI], ['ESP', ESP], ['IR', IR]].forEach(([k, g]) => { g.position.copy(P[k][0]); g.rotation.set(P[k][1], 0, 0); });
-    FRAME.visible = P.frame; root.updateMatrixWorld(true); buildWires();
+    poseName = name; const P = POSE[name], b = name === 'build';
+    [['GC', GC], ['ILI', ILI], ['ESP', ESP], ['IR', IR]].forEach(([k, g]) => { const [p, rx = 0, ry = 0, rz = 0] = P[k]; g.position.copy(p); g.rotation.set(rx, ry, rz); });
+    TITLES.forEach(([s, a, z]) => s.position.copy(b ? z : a));
+    FRAME.visible = P.frame; CARD.visible = b; $('stepbar').hidden = !b;
+    root.updateMatrixWorld(true); buildWires();
   }
 
   // ================= fios =================
@@ -544,11 +577,12 @@ void main(){
   const wireMats = new Map(), wires = [];
   const wmat = k => { if (!wireMats.has(k)) wireMats.set(k, new THREE.MeshStandardMaterial({ color: C(css(k)), roughness: .5 })); return wireMats.get(k); };
   const W = (grp, t) => { const p = grp.localToWorld(t.p.clone()); root.worldToLocal(p); const d = t.d.clone().transformDirection(grp.matrixWorld); return { p, d }; };
-  let wi = 0;
+  let wi = 0, curStep = 0;
+  const stepObjs = [];                     // fios, emendas e etiquetas do modo montagem, cada um marcado com o número do passo
   function tube(pts, k, info, parent) {
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    const len = curve.getLength(), m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(30, Math.round(len * .9)), .62, 8, false), wmat(k));
-    m.castShadow = true; m.userData.info = info; parent.add(m); wires.push(m); return m;
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), own = poseName === 'build';
+    const len = curve.getLength(), m = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(30, Math.round(len * .9)), own ? .7 : .62, 8, false), own ? wmat(k).clone() : wmat(k));
+    m.castShadow = true; Object.assign(m.userData, { info, k, own, step: curStep }); parent.add(m); wires.push(m); if (own) stepObjs.push(m); return m;
   }
   function route(a, b, k, info, parent = WIRES) {
     const fl = POSE[poseName].floor + .9 + (wi++ % 5) * .35;
@@ -568,22 +602,120 @@ void main(){
     route(from, jt, k, tos.map(t => t.info).join(' + ') + ' (entrada do Y)', parent);
     tos.forEach(t => route(jo, t.t, k, t.info, t.parent || parent));
   }
-  function buildWires() {
-    wires.length = 0; wi = 0;
-    [WIRES, PWR, OPTW].forEach(g => { for (let i = g.children.length - 1; i >= 0; i--) { const c = g.children[i]; if (c === PWR || c === OPTW) continue; g.remove(c); if (c.geometry) c.geometry.dispose(); } });
-    const e = n => W(ESP, E[n]), g = n => W(GC, G[n]), i = n => W(ILI, I[n]), r = n => W(IR, IRP[n]);
-    yRoute(e('RD18'), [{ t: g('SCL'), info: 'D18 → GC9A01 SCL (pelo Y)' }, { t: i('SCK'), info: 'D18 → ST7789 SCL (pelo Y)' }], 'c-bus');
-    yRoute(e('RD23'), [{ t: g('SDA'), info: 'D23 → GC9A01 SDA (pelo Y)' }, { t: i('SDI'), info: 'D23 → ST7789 SDA (pelo Y)' }], 'c-bus');
-    yRoute(e('RD4'), [{ t: g('RST'), info: 'D4 → GC9A01 RST (pelo Y)' }, { t: i('RESET'), info: 'D4 → ST7789 RES (pelo Y)' }], 'c-bus');
-    route(e('RD5'), g('CS'), 'c-gc', 'D5 → GC9A01 CS'); route(e('LD27'), g('DC'), 'c-gc', 'D27 → GC9A01 DC'); route(e('LD32'), g('BL'), 'c-gc', 'D32 → GC9A01 BL (brilho)');
-    route(e('LD26'), i('CS'), 'c-ili', 'D26 → ST7789 CS'); route(e('LD25'), i('DC'), 'c-ili', 'D25 → ST7789 DC'); route(e('LD33'), i('LED'), 'c-ili', 'D33 → ST7789 BLK (brilho)');
-    yRoute(e('R3V3'), [{ t: g('VCC'), info: '3V3 → GC9A01 VCC (pelo Y)' }, { t: r('3V3'), info: '3V3 → receptor IR (pelo Y)', parent: OPTW }], 'c-vcc', PWR);
-    yRoute(e('LVIN'), [{ t: i('VCC'), info: 'VIN (5V) → ST7789 VCC (pelo Y) — confira se a placa aceita 5V' }, { t: r('5V'), info: 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', parent: OPTW }], 'c-5v', PWR);
-    yRoute(e('LGND'), [{ t: i('GND'), info: 'GND → ST7789 GND (pelo Y)' }, { t: r('GND'), info: 'GND → plaquinha do IR (pelo Y)', parent: OPTW }], 'c-gnd', PWR);
-    route(e('RGND'), g('GND'), 'c-gnd', 'GND → GC9A01 GND', PWR);
-    route(r('OUT'), e('LD14'), 'c-ir', 'Receptor IR OUT → D14', OPTW); route(r('IN'), e('LD13'), 'c-ir', 'D13 → resistor 1 kΩ → base do 2N2222', OPTW);
-    syncVis();
+  // ---- modo montagem: chicote organizado. Cada fio sobe do pino do ESP32, sai pra fora da fileira até um "canal" só dele
+  //      (paralelo ao ESP32), corre pelo canal e entra reto no pino da outra placa. Canal mais de fora = mais alto: nada se cruza na mesma altura.
+  const clean = pts => pts.filter((p, i) => i === 0 || p.distanceTo(pts[i - 1]) > .6);
+  const lanes = { 1: 0, '-1': 0 };
+  function channel(espEnd) { const side = Math.sign(espEnd.p.z - ESP.position.z) || 1, n = lanes[side]++; return { z: espEnd.p.z + side * (7 + n * 2.6), top: 36 + n * 1.8 }; }
+  function harness(a, b, k, info, parent, ch) {                    // a = ponta do ESP32 (ou a emenda do Y)
+    const up = p => p.clone().add(V(0, Math.min(5, (ch.top - p.y) * .45), 0));
+    return tube(clean([a.p, up(a.p), V(a.p.x, ch.top, a.p.z), V(a.p.x, ch.top, ch.z), V(b.p.x, ch.top, ch.z), V(b.p.x, ch.top, b.p.z), up(b.p), b.p]), k, info, parent);
   }
+  function endTag(text, t, k, parent) {                            // etiqueta grande na ponta do fio (só no passo atual)
+    const out = t.p.clone().sub(t.c); out.y = 0; if (t.esp) out.x = 0; out.normalize();
+    const dark = css('ink').toLowerCase() === '#e4ece8';
+    const s = sprite(text, { size: 3.4, bg: css(k), color: dark ? '#10151a' : '#ffffff', depth: false });
+    s.position.copy(t.p).addScaledVector(out, 6.5).add(V(0, 1.5, 0)); s.renderOrder = 20; s.userData.step = curStep; parent.add(s); stepObjs.push(s);
+  }
+  function conn(a, b, k, info, la, lb, parent = WIRES) {
+    if (poseName !== 'build') return route(a, b, k, info, parent);
+    const [x, y] = a.esp ? [a, b] : [b, a];
+    harness(x, y, k, info, parent, channel(x)); endTag(la, a, k, parent); endTag(lb, b, k, parent);
+  }
+  function split(from, lf, tos, k, parent = WIRES) {               // jumper em Y
+    if (poseName !== 'build') return yRoute(from, tos, k, parent);
+    tos = tos.filter(t => !t.opt || showOpt);                       // sem o infravermelho, o Y vira fio direto
+    if (tos.length === 1) return conn(from, tos[0].t, k, tos[0].info.replace(' (pelo Y)', ''), lf, tos[0].lb, tos[0].parent || parent);
+    const ch = channel(from), j = V(from.p.x, ch.top, ch.z);       // a emenda do Y fica no canal, logo na saída do pino
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 7, 16), M.black.clone()); hub.position.copy(j); hub.castShadow = true;
+    Object.assign(hub.userData, { hub: true, step: curStep }); parent.add(hub); stepObjs.push(hub);
+    harness(from, { p: j }, k, tos.map(t => t.info).join(' + ') + ' (entrada do Y)', parent, ch);
+    tos.forEach(t => harness({ p: j }, t.t, k, t.info, t.parent || parent, ch));
+    endTag(lf, from, k, parent); tos.forEach(t => endTag(t.lb, t.t, k, t.parent || parent));
+  }
+
+  // ---- as ligações, na ordem da montagem (energia por último). "w" diz onde achar o pino no ESP32 de verdade ----
+  const STEPS = [
+    { k: 'c-gc', t: () => 'D5 → CS da tela redonda', w: 'ESP32: fileira do 3V3, 8º pino a partir da antena', d: h => h.conn(h.e('RD5'), h.g('CS'), 'c-gc', 'D5 → GC9A01 CS', 'D5', 'CS') },
+    { k: 'c-gc', t: () => 'D27 → DC da tela redonda', w: 'ESP32: fileira do VIN, 10º pino a partir da antena', d: h => h.conn(h.e('LD27'), h.g('DC'), 'c-gc', 'D27 → GC9A01 DC', 'D27', 'DC') },
+    { k: 'c-gc', t: () => 'D32 → BL da tela redonda (brilho)', w: 'ESP32: fileira do VIN, 6º pino a partir da antena', d: h => h.conn(h.e('LD32'), h.g('BL'), 'c-gc', 'D32 → GC9A01 BL (brilho)', 'D32', 'BL') },
+    { k: 'c-ili', t: () => 'D26 → CS da tela de texto', w: 'ESP32: fileira do VIN, 9º pino a partir da antena', d: h => h.conn(h.e('LD26'), h.i('CS'), 'c-ili', 'D26 → ST7789 CS', 'D26', 'CS') },
+    { k: 'c-ili', t: () => 'D25 → DC da tela de texto', w: 'ESP32: fileira do VIN, 8º pino a partir da antena', d: h => h.conn(h.e('LD25'), h.i('DC'), 'c-ili', 'D25 → ST7789 DC', 'D25', 'DC') },
+    { k: 'c-bus', t: () => 'D18 → jumper em Y → SCL da redonda + SCK da de texto', w: 'ESP32: fileira do 3V3, 7º pino a partir da antena',
+      d: h => h.split(h.e('RD18'), 'D18', [{ t: h.g('SCL'), lb: 'SCL', info: 'D18 → GC9A01 SCL (pelo Y)' }, { t: h.i('SCK'), lb: 'SCK', info: 'D18 → ST7789 SCK (pelo Y)' }], 'c-bus') },
+    { k: 'c-bus', t: () => 'D23 → jumper em Y → SDA da redonda + SDA da de texto', w: 'ESP32: fileira do 3V3, 1º pino (o da ponta da antena)',
+      d: h => h.split(h.e('RD23'), 'D23', [{ t: h.g('SDA'), lb: 'SDA', info: 'D23 → GC9A01 SDA (pelo Y)' }, { t: h.i('SDA'), lb: 'SDA', info: 'D23 → ST7789 SDA (pelo Y)' }], 'c-bus') },
+    { k: 'c-bus', t: () => 'D4 → jumper em Y → RST da redonda + RST da de texto', w: 'ESP32: fileira do 3V3, 11º pino a partir da antena',
+      d: h => h.split(h.e('RD4'), 'D4', [{ t: h.g('RST'), lb: 'RST', info: 'D4 → GC9A01 RST (pelo Y)' }, { t: h.i('RST'), lb: 'RST', info: 'D4 → ST7789 RST (pelo Y)' }], 'c-bus') },
+    { k: 'c-ir', opt: true, t: () => 'OUT do receptor IR → D14', w: 'ESP32: fileira do VIN, 11º pino a partir da antena', d: h => h.conn(h.r('OUT'), h.e('LD14'), 'c-ir', 'Receptor IR OUT → D14', 'OUT', 'D14', OPTW) },
+    { k: 'c-ir', opt: true, t: () => 'D13 → IN da plaquinha (1 kΩ → base do 2N2222)', w: 'ESP32: fileira do VIN, 13º pino a partir da antena', d: h => h.conn(h.e('LD13'), h.r('IN'), 'c-ir', 'D13 → resistor 1 kΩ → base do 2N2222', 'D13', 'IN', OPTW) },
+    { k: 'c-gnd', t: () => 'GND → GND da tela redonda (fio direto)', w: 'ESP32: fileira do 3V3, 14º pino (o penúltimo)', d: h => h.conn(h.e('RGND'), h.g('GND'), 'c-gnd', 'GND → GC9A01 GND', 'GND', 'GND', PWR) },
+    { k: 'c-gnd', t: ir => ir ? 'GND → jumper em Y → GND da tela de texto + GND da plaquinha IR' : 'GND → GND da tela de texto (fio direto)', w: 'ESP32: fileira do VIN, 14º pino (o penúltimo)',
+      d: h => h.split(h.e('LGND'), 'GND', [{ t: h.i('GND'), lb: 'GND', info: 'GND → ST7789 GND (pelo Y)' }, { t: h.r('GND'), lb: 'GND', opt: true, info: 'GND → plaquinha do IR (pelo Y)', parent: OPTW }], 'c-gnd', PWR) },
+    { k: 'c-vcc', t: ir => ir ? '3V3 → jumper em Y → VCC da redonda + 3V3 da plaquinha IR' : '3V3 → VCC da tela redonda (fio direto)', w: 'ESP32: fileira do 3V3, 15º pino (o último, junto do USB)',
+      d: h => h.split(h.e('R3V3'), '3V3', [{ t: h.g('VCC'), lb: 'VCC', info: '3V3 → GC9A01 VCC (pelo Y)' }, { t: h.r('3V3'), lb: '3V3', opt: true, info: '3V3 → receptor IR (pelo Y)', parent: OPTW }], 'c-vcc', PWR) },
+    { k: 'c-5v', t: ir => ir ? 'VIN (5V) → jumper em Y → VCC da de texto + 5V da plaquinha IR' : 'VIN (5V) → VCC da tela de texto (fio direto)', w: 'ESP32: fileira do VIN, 15º pino (o último, junto do USB). A tela quase certamente tem regulador 3,3 V (Q1): deixe o J1 aberto e confira antes (marcação do Q1 ou 3,3 V na aba dele).',
+      d: h => h.split(h.e('LVIN'), 'VIN', [{ t: h.i('VCC'), lb: 'VCC', info: 'VIN (5V) → ST7789 VCC (pelo Y); o Q1 da placa quase certamente é regulador 3,3 V, confira' }, { t: h.r('5V'), lb: '5V', opt: true, info: 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', parent: OPTW }], 'c-5v', PWR) },
+  ];
+  const activeSteps = () => STEPS.filter(s => !s.opt || showOpt);
+
+  function buildWires() {
+    wires.length = 0; wi = 0; stepObjs.length = 0; hovered = null; lanes[1] = lanes[-1] = 0;
+    [WIRES, PWR, OPTW].forEach(g => { for (let i = g.children.length - 1; i >= 0; i--) { const c = g.children[i]; if (c === PWR || c === OPTW) continue; g.remove(c);
+      if (c.geometry && !c.isSprite) c.geometry.dispose();
+      if (c.userData.own || c.userData.hub || c.isSprite) { if (c.material.map) c.material.map.dispose(); c.material.dispose(); } } });
+    const at = (grp, t, esp) => Object.assign(W(grp, t), { c: grp.position, esp });
+    const h = { conn, split, e: n => at(ESP, E[n], true), g: n => at(GC, G[n]), i: n => at(ILI, I[n]), r: n => at(IR, IRP[n]) };
+    let n = 0;
+    STEPS.forEach(s => { if (poseName === 'build' && s.opt && !showOpt) return; curStep = ++n; s.d(h); });
+    curStep = 0; syncVis(); applyStep();
+  }
+
+  // ================= passo a passo (modo montagem) =================
+  let stepIdx = 0;                                                 // 0 = visão geral (todos os fios)
+  const OVERVIEW = ['Monte com o USB desligado. A energia fica por último.', 'ESP32 de costas (pinos pra cima), antena pra esquerda: a fileira do VIN fica atrás e a do 3V3 na frente.'];
+  function rRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function wrapC(g, text, maxW) { const out = []; let line = ''; text.split(' ').forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); return out; }
+  const CARD = new THREE.Group(); CARD.position.set(6, 78, -100); CARD.rotation.x = -.22; CARD.visible = false; root.add(CARD);
+  const cardCv = document.createElement('canvas'); cardCv.width = 1400; cardCv.height = 400;
+  const cardTex = new THREE.CanvasTexture(cardCv); cardTex.encoding = THREE.sRGBEncoding; cardTex.anisotropy = 8;
+  CARD.add(new THREE.Mesh(new THREE.PlaneGeometry(154, 44), new THREE.MeshBasicMaterial({ map: cardTex, transparent: true, toneMapped: false })));
+  const BTN = [];
+  function btn(text, x, w, act) {
+    const c = document.createElement('canvas'); c.width = w * 12; c.height = 168; const g = c.getContext('2d');
+    g.fillStyle = 'rgba(244,246,245,.97)'; rRect(g, 0, 0, c.width, c.height, 56); g.fill();
+    g.fillStyle = '#18211e'; g.font = '600 66px Inter, "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, c.height / 2 + 3);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 14), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+    m.position.set(x, -31, 0); m.userData.act = act; CARD.add(m); BTN.push(m); return m;
+  }
+  btn('◀ Voltar', -55, 40, () => setStep(stepIdx - 1)); btn('Tudo', -14, 30, () => setStep(0));
+  const bMove = btn('Mover', 20, 30, () => { moving = true; }); bMove.visible = false;
+  btn('Próximo ▶', 57, 40, () => setStep(stepIdx + 1));
+  function drawCard(s, N) {
+    const g = cardCv.getContext('2d'), w = cardCv.width, hh = cardCv.height, col = s ? css(s.k) : '#b48cff';
+    g.clearRect(0, 0, w, hh); g.fillStyle = 'rgba(17,23,21,.94)'; rRect(g, 0, 0, w, hh, 44); g.fill();
+    g.fillStyle = col; g.fillRect(0, 44, 14, hh - 88);
+    g.textBaseline = 'top'; g.font = '600 40px "IBM Plex Mono", Consolas, monospace'; g.fillText(s ? `PASSO ${stepIdx} DE ${N}` : `VISÃO GERAL · ${N} LIGAÇÕES`, 52, 34);
+    g.fillStyle = '#f2f6f4'; g.font = '600 58px "Space Grotesk", Inter, sans-serif';
+    let y = 92; wrapC(g, s ? s.t(showOpt) : OVERVIEW[0], w - 100).slice(0, 2).forEach(l => { g.fillText(l, 52, y); y += 68; });
+    g.fillStyle = '#a9b8b2'; g.font = '400 38px Inter, "Segoe UI", sans-serif'; y += 14;
+    wrapC(g, s ? s.w : OVERVIEW[1], w - 100).slice(0, 3).forEach(l => { g.fillText(l, 52, y); y += 48; });
+    cardTex.needsUpdate = true;
+  }
+  function applyStep() {
+    const S = activeSteps(), N = S.length; if (stepIdx > N) stepIdx = N;
+    if (hovered) { hovered.material = hovered.userData.base; hovered = null; }
+    // passo atual: cor cheia e pulsando; já feitos: meio apagados; ainda por fazer: quase invisíveis
+    stepObjs.forEach(o => { const st = o.userData.step, cur = stepIdx > 0 && st === stepIdx, fut = stepIdx > 0 && st > stepIdx, done = stepIdx > 0 && st < stepIdx;
+      if (o.isSprite) { o.visible = cur; return; }
+      const m = o.material, faded = fut || done; m.transparent = faded; m.opacity = fut ? .07 : done ? .28 : 1; m.depthWrite = !faded; m.emissive.setRGB(0, 0, 0); o.castShadow = !faded; o.userData.cur = cur; m.needsUpdate = true; });
+    const s = stepIdx ? S[stepIdx - 1] : null;
+    $('st-num').textContent = s ? `Passo ${stepIdx} de ${N}` : `Visão geral · ${N} ligações`; $('st-num').style.color = s ? css(s.k) : '';
+    $('st-main').textContent = s ? s.t(showOpt) : OVERVIEW[0]; $('st-sub').textContent = s ? s.w : OVERVIEW[1];
+    drawCard(s, N);
+  }
+  function setStep(n) { const N = activeSteps().length; stepIdx = ((n % (N + 1)) + N + 1) % (N + 1); applyStep(); }
 
   // ================= telas: o modo cabeceira =================
   // ---- orb: o mesmo shader da Astra, num canvas WebGL separado ----
@@ -720,14 +852,15 @@ void main(){
     hemi.intensity = real ? .55 : 1.0; sun.intensity = real ? 1.1 : .8;
     scene.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; });
   }
-  function applyTheme() { if (!xrSession) scene.background = new THREE.Color(css('scene')).convertSRGBToLinear(); wireMats.forEach((m, k) => m.color.copy(C(css(k)))); }
+  function applyTheme() { if (!xrSession) scene.background = new THREE.Color(css('scene')).convertSRGBToLinear(); wireMats.forEach((m, k) => m.color.copy(C(css(k))));
+    if (poseName === 'build') buildWires(); }                    // fios do modo montagem têm material próprio e etiquetas na cor do tema
 
   // ================= visibilidade =================
   let showOpt = true, showPwr = true, showNames = true;
   function syncVis() {
-    IR.visible = showOpt; OPTW.visible = showOpt; PWR.visible = showPwr;
-    OPTW.children.forEach(c => { if (c.userData.info && /^(3V3|VIN|GND)/.test(c.userData.info)) c.visible = showPwr; });
-    labels.forEach(s => s.visible = showNames);
+    IR.visible = showOpt; OPTW.visible = showOpt; PWR.visible = showPwr || poseName === 'build';   // na montagem a energia faz parte do passo a passo
+    OPTW.children.forEach(c => { if (c.userData.info && /^(3V3|VIN|GND)/.test(c.userData.info)) c.visible = showPwr || poseName === 'build'; });
+    labels.forEach(s => s.visible = showNames && (s.userData.kind !== 'esp' || poseName === 'build'));
   }
 
   // ================= interação =================
@@ -747,15 +880,25 @@ void main(){
   canvas.addEventListener('pointerleave', () => { tip.hidden = true; if (hovered) { hovered.material = hovered.userData.base; hovered = null; } });
 
   function seg(ids, fn) { ids.forEach(id => $(id).addEventListener('click', () => { ids.forEach(j => $(j).setAttribute('aria-pressed', j === id)); fn(id); })); }
-  seg(['m-stand', 'm-lie'], id => applyPose(id === 'm-stand' ? 'stand' : 'lie'));
+  const goHome = () => { if (xrSession) return; const h = CAM[poseName]; camera.position.copy(h.pos); controls.target.copy(h.target); controls.update(); };
+  seg(['m-stand', 'm-lie', 'm-build'], id => { const was = poseName; applyPose(id.slice(2) === 'stand' ? 'stand' : id.slice(2) === 'lie' ? 'lie' : 'build'); if ((was === 'build') !== (poseName === 'build')) goHome(); });
+  ['st-prev', 'st-all', 'st-next'].forEach((id, k) => $(id).addEventListener('click', () => setStep(k === 0 ? stepIdx - 1 : k === 1 ? 0 : stepIdx + 1)));
+  // clique (sem arrastar) nos botões do cartão 3D
+  let downAt = null;
+  canvas.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+  canvas.addEventListener('click', e => {
+    if (!CARD.visible || xrSession || (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6)) return;
+    const r = canvas.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(BTN.filter(visible), false)[0]; if (hit) hit.object.userData.act();
+  });
   seg(['q-real', 'q-simple'], id => applyQuality(id === 'q-real' ? 'real' : 'simple'));
   seg(['s-auto', 's-info', 's-chat'], id => { screenMode = id.slice(2); tStart = performance.now(); lastTxt = -1; });
   function toggle(id, fn) { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); }); }
-  toggle('b-opt', on => { showOpt = on; syncVis(); });
+  toggle('b-opt', on => { showOpt = on; if (poseName === 'build') buildWires(); else syncVis(); });
   toggle('b-pins', on => { showNames = on; syncVis(); });
   toggle('b-pwr', on => { showPwr = on; syncVis(); });
   toggle('b-spin', on => controls.autoRotate = on);
-  $('b-reset').addEventListener('click', () => { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); controls.update(); });
+  $('b-reset').addEventListener('click', goHome);
 
   function resize() { if (xrSession) return; const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 600 ? 50 : 36; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(stage);
@@ -764,25 +907,41 @@ void main(){
 
   // ================= realidade mista (Quest) =================
   const arBtn = $('b-ar'), arMsg = $('ar-msg');
-  let xrSession = null, hitSource = null, firstFrame = true;
+  let xrSession = null, hitSource = null, firstFrame = true, placed = false, moving = false;
+  // raio saindo de cada controle (ou mão) pra mirar nos botões do cartão
+  const xrRay = new THREE.Raycaster(), xm = new THREE.Matrix4();
+  const ctls = [0, 1].map(i => { const c = renderer.xr.getController(i);
+    c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, -1.2)]), new THREE.LineBasicMaterial({ color: 0xb48cff, transparent: true, opacity: .85 }))); scene.add(c); return c; });
+  function btnFromRay(m4) {
+    if (!CARD.visible || !root.visible) return null;
+    xrRay.ray.origin.setFromMatrixPosition(m4); xrRay.ray.direction.set(0, 0, -1).transformDirection(m4);
+    return xrRay.intersectObjects(BTN.filter(visible), false)[0] || null;
+  }
   const reticle = new THREE.Mesh(new THREE.RingGeometry(.035, .045, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xb48cff }));
   reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
   const saved = {};
   if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-ar').then(ok => { if (ok) arBtn.hidden = false; else arMsg.textContent = 'Pra ver na mesa, abra esta página no navegador do Meta Quest.'; }).catch(() => {});
   else arMsg.textContent = 'Pra ver na mesa, abra esta página no navegador do Meta Quest.';
-  function placeAt(pos) { const cam = renderer.xr.getCamera(camera), c = V(0, 0, 0); cam.getWorldPosition(c); root.position.copy(pos); root.rotation.set(0, Math.atan2(c.x - pos.x, c.z - pos.z), 0); root.visible = true; }
+  function placeAt(pos) { const cam = renderer.xr.getCamera(camera), c = V(0, 0, 0); cam.getWorldPosition(c); root.position.copy(pos); root.rotation.set(0, Math.atan2(c.x - pos.x, c.z - pos.z), 0); root.visible = true; placed = true; moving = false; }
   arBtn.addEventListener('click', async () => {
     try { xrSession = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['hit-test', 'local-floor'] }); }
     catch (e) { arMsg.textContent = 'Não consegui abrir o modo AR: ' + e.message; return; }
     Object.assign(saved, { near: camera.near, far: camera.far });
     scene.background = null; table.visible = false; grid.visible = false; tip.hidden = true; renderer.shadowMap.enabled = false; sun.castShadow = false;
     camera.near = .01; camera.far = 50; camera.updateProjectionMatrix();
-    root.scale.setScalar(.001); root.visible = false; firstFrame = true;
+    root.scale.setScalar(poseName === 'build' ? .002 : .001); root.visible = false;   // montagem com o dobro do tamanho, pra ler os pinos firstFrame = true; placed = false; moving = false; bMove.visible = true;
     renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(xrSession);
-    xrSession.addEventListener('select', () => { if (reticle.visible) placeAt(V(0, 0, 0).setFromMatrixPosition(reticle.matrix)); });
+    // gatilho/pinça: primeiro os botões do cartão; no modo montagem só muda a peça de lugar antes de colocar ou depois de "Mover"
+    xrSession.addEventListener('select', ev => {
+      const pose = ev.frame && ev.frame.getPose(ev.inputSource.targetRaySpace, renderer.xr.getReferenceSpace());
+      if (pose) { const hit = btnFromRay(xm.fromArray(pose.transform.matrix)); if (hit) { hit.object.userData.act(); return; } }
+      if (poseName === 'build' && placed && !moving) return;
+      if (reticle.visible) placeAt(V(0, 0, 0).setFromMatrixPosition(reticle.matrix));
+    });
+    xrSession.addEventListener('squeeze', () => { if (poseName === 'build') setStep(stepIdx + 1); });   // botão lateral: próximo passo
     try { hitSource = await xrSession.requestHitTestSource({ space: await xrSession.requestReferenceSpace('viewer') }); } catch (e) { hitSource = null; }
     xrSession.addEventListener('end', () => {
-      xrSession = null; hitSource = null; reticle.visible = false; table.visible = true;
+      xrSession = null; hitSource = null; reticle.visible = false; table.visible = true; bMove.visible = false;
       camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix();
       root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.visible = true;
       camera.position.copy(HOME.pos); controls.target.copy(HOME.target); applyTheme(); applyQuality(quality); resize();
@@ -803,7 +962,10 @@ void main(){
     if (frame && xrSession) {
       if (firstFrame && !hitSource) { firstFrame = false; const cam = renderer.xr.getCamera(camera), p = V(0, 0, 0), d = V(0, 0, 0); cam.getWorldPosition(p); cam.getWorldDirection(d); d.y = 0; d.normalize(); placeAt(p.add(d.multiplyScalar(.45)).add(V(0, -.35, 0))); }
       if (hitSource) { const hits = frame.getHitTestResults(hitSource), pose = hits.length ? hits[0].getPose(renderer.xr.getReferenceSpace()) : null; reticle.visible = !!pose; if (pose) reticle.matrix.fromArray(pose.transform.matrix); }
+      if (CARD.visible) { BTN.forEach(b => b.scale.setScalar(1)); ctls.forEach(c => { if (!c.visible) return; const hit = btnFromRay(c.matrixWorld); if (hit) hit.object.scale.setScalar(1.12); }); }
     } else controls.update();
+    // fio do passo atual pulsando
+    if (poseName === 'build' && stepIdx) { const k = reduce ? .3 : .28 + .22 * Math.sin(now / 170); stepObjs.forEach(o => { if (o.userData.cur && !o.isSprite) o.material.emissive.copy(o.material.color).multiplyScalar(k); }); }
     renderer.render(scene, camera);
   });
 })();
