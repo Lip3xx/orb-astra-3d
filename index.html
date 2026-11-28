@@ -457,28 +457,34 @@ void main(){
   label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff', kind: 'title' });
   gcN.forEach((n, i) => label(GC, n, -8.89 + i * 2.54, -29.5, -10, { size: 1.5, kind: 'pin' }));
 
-  // ================= tela de texto (ILI9341 2.4") =================
+  // ================= tela de texto: ST7789 2.4" (placa 71 x 42,5 mm, 8 pinos, sem touch) =================
+  // Deitada de lado: pinos na ponta da direita, fita do display (FPC) na ponta da esquerda, junto da orb.
+  // Área que acende: 48,96 x 36,72 mm, deslocada para o lado dos pinos (a fita ocupa ~9 mm do outro lado).
   const ILI = new THREE.Group(); root.add(ILI);
   const txtCv = document.createElement('canvas'); txtCv.width = 640; txtCv.height = 480;
   const txtTex = new THREE.CanvasTexture(txtCv); txtTex.encoding = THREE.sRGBEncoding; txtTex.anisotropy = 8;
   (function buildILI() {
-    const shape = new THREE.Shape(); shape.moveTo(-38.5, -21.5); shape.lineTo(38.5, -21.5); shape.lineTo(38.5, 21.5); shape.lineTo(-38.5, 21.5); shape.closePath();
-    [[-35.5, -18.5], [35.5, -18.5], [35.5, 18.5], [-35.5, 18.5]].forEach(([x, y]) => { const h = new THREE.Path(); h.absarc(x, y, 1.5, 0, Math.PI * 2, true); shape.holes.push(h); });
-    mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }), M.pcbRed, ILI, 0, 0, -1.6);
-    const btex = silk(9, 38, g => { g.fillStyle = '#ffeaea'; g.font = '600 1.15px "IBM Plex Mono", monospace'; g.textAlign = 'left';
-      ['VCC','GND','CS','RESET','DC','SDI(MOSI)','SCK','LED','SDO(MISO)','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'].forEach((n, i) => g.fillText(n, -2.6, -16.51 + i * 2.54 + .4)); });
-    const back = mesh(new THREE.PlaneGeometry(9, 38), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, 30, 0, -1.62); back.rotation.y = Math.PI;
-    box(ILI, 54, 40, 2.4, M.bezel, -5, 0, 1.2);                                           // conjunto do display
-    box(ILI, 54.5, 40.5, .4, M.white, -5, 0, .1, true);                                           // moldura branca do backlight
-    mesh(new THREE.PlaneGeometry(44, 33), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -5.5, 0, 2.42);
-    mesh(new THREE.PlaneGeometry(52, 39), M.screenGlass, ILI, -5, 0, 2.45).castShadow = false;
-    box(ILI, 25, 25, 2.6, M.steel, -14, 0, -2.9, true);                                       // leitor de cartão SD (atrás)
-    box(ILI, 4, 2.5, 1.6, M.chip, 22, 12, -2.4, true); [[22, 6], [22, -6], [24, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
+    const shape = new THREE.Shape(); shape.moveTo(-35.5, -21.25); shape.lineTo(35.5, -21.25); shape.lineTo(35.5, 21.25); shape.lineTo(-35.5, 21.25); shape.closePath();
+    [[30.5, -18], [30.5, 18]].forEach(([x, y]) => { const h = new THREE.Path(); h.absarc(x, y, 1.5, 0, Math.PI * 2, true); shape.holes.push(h); });
+    mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }), M.pcbBlack, ILI, 0, 0, -1.6);
+    const btex = silk(9, 24, g => { g.fillStyle = '#e9ecee'; g.font = '600 1.3px "IBM Plex Mono", monospace'; g.textAlign = 'left';
+      ['GND','VCC','SCL','SDA','RES','DC','CS','BLK'].forEach((n, i) => g.fillText(n, -1.2, -8.89 + i * 2.54 + .45)); });
+    const back = mesh(new THREE.PlaneGeometry(9, 24), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, 28, 0, -1.62); back.rotation.y = Math.PI;
+    const ttex = silk(30, 6, g => { g.fillStyle = '#e9ecee'; g.font = '600 1.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.fillText('2.4" TFT SPI 240x320', 0, 0); });
+    const back2 = mesh(new THREE.PlaneGeometry(30, 6), new THREE.MeshStandardMaterial({ map: ttex, transparent: true, roughness: .45 }), ILI, -6, 12, -1.62); back2.rotation.y = Math.PI;
+    box(ILI, 60.3, 42, 2.4, M.bezel, -5.35, 0, 1.2);                                          // vidro do display
+    box(ILI, 60.8, 42.4, .4, M.white, -5.35, 0, .1, true);                                    // moldura branca do backlight
+    box(ILI, 1.2, 16, 2.8, mat(0xd9a531, { roughness: .4 }), -36.1, 0, .9, true);             // fita (FPC) dobrada na ponta
+    mesh(new THREE.PlaneGeometry(48.96, 36.72), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -2.2, 0, 2.42);
+    mesh(new THREE.PlaneGeometry(59.5, 41.5), M.screenGlass, ILI, -5.35, 0, 2.45).castShadow = false;
+    box(ILI, 3, 3, 1, M.chip, 18, 8, -2.1, true); box(ILI, 2.4, 1.4, 1, M.chip, 18, -8, -2.1, true);
+    [[22, 4], [22, -4], [14, 12], [14, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
   })();
-  const ilN = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'], I = {};
-  header(ILI, ilN.map((_, i) => V(35.5 - 3, 16.51 - i * 2.54, 0)), ilN.map((_, i) => i < 8)).forEach((t, i) => I[ilN[i]] = t);
-  label(ILI, 'Tela de texto 320×240', -4, 26, 4, { size: 3.2, bg: 'rgba(176,37,37,.92)', color: '#ffffff', kind: 'title' });
-  ilN.slice(0, 8).forEach((n, i) => label(ILI, n, 38.5, 16.51 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
+  const ilN = ['GND','VCC','SCL','SDA','RES','DC','CS','BLK'], I = {};
+  header(ILI, ilN.map((_, i) => V(33, 8.89 - i * 2.54, 0)), ilN.map(() => true)).forEach((t, i) => I[ilN[i]] = t);
+  Object.assign(I, { SCK: I.SCL, SDI: I.SDA, RESET: I.RES, LED: I.BLK });          // nomes usados nos fios
+  label(ILI, 'ST7789 2.4" · texto (7 cm)', -4, 26, 4, { size: 3.2, bg: 'rgba(30,32,36,.92)', color: '#ffffff', kind: 'title' });
+  ilN.forEach((n, i) => label(ILI, n, 38.8, 8.89 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= infravermelho numa plaquinha soldada (opcional) =================
   const IR = new THREE.Group(); root.add(IR);
@@ -511,18 +517,18 @@ void main(){
   // ================= moldura e base (só de pé) =================
   const FRAME = new THREE.Group(); root.add(FRAME);
   (function buildFrame() {
-    const W = 125, H = 66, x0 = -2.25 - W / 2, y0 = 7;
+    const W = 118, H = 66, x0 = -5.4 - W / 2, y0 = 7;
     const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x0 + W, y0); s.lineTo(x0 + W, y0 + H); s.lineTo(x0, y0 + H); s.closePath();
     const hc = new THREE.Path(); hc.absarc(-38, 40, 16.4, 0, Math.PI * 2, true); s.holes.push(hc);
-    const hr = new THREE.Path(); const rx = 6.2 - 23, ry = 40 - 17.5; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 35); hr.lineTo(rx + 46, ry + 35); hr.lineTo(rx + 46, ry); hr.closePath(); s.holes.push(hr);
+    const hr = new THREE.Path(); const rx = 8.7 - 25.5, ry = 40 - 19.4; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 38.8); hr.lineTo(rx + 51, ry + 38.8); hr.lineTo(rx + 51, ry); hr.closePath(); s.holes.push(hr);
     mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, FRAME, 0, 0, 6.2);
-    box(FRAME, W, 6, 96, M.base, -2.25, 3, -35);
+    box(FRAME, W, 6, 96, M.base, -5.4, 3, -35);
   })();
 
   // ================= poses: de pé e deitado =================
   const POSE = {
-    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(11.7, 40, 0), 0], ESP: [V(-2, 6 + 19.7, -48), -Math.PI / 2], IR: [V(43, 6, -70), 0], frame: true },
-    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(11.7, 19.7, 0), -Math.PI / 2], ESP: [V(-2, 19.7, -62), -Math.PI / 2], IR: [V(43, 0, -84), 0], frame: false },
+    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(10.9, 40, 0), 0], ESP: [V(-8, 6 + 19.7, -48), -Math.PI / 2], IR: [V(36, 6, -70), 0], frame: true },
+    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(10.9, 19.7, 0), -Math.PI / 2], ESP: [V(-8, 19.7, -62), -Math.PI / 2], IR: [V(36, 0, -84), 0], frame: false },
   };
   let poseName = 'stand';
   function applyPose(name) {
@@ -566,14 +572,14 @@ void main(){
     wires.length = 0; wi = 0;
     [WIRES, PWR, OPTW].forEach(g => { for (let i = g.children.length - 1; i >= 0; i--) { const c = g.children[i]; if (c === PWR || c === OPTW) continue; g.remove(c); if (c.geometry) c.geometry.dispose(); } });
     const e = n => W(ESP, E[n]), g = n => W(GC, G[n]), i = n => W(ILI, I[n]), r = n => W(IR, IRP[n]);
-    yRoute(e('RD18'), [{ t: g('SCL'), info: 'D18 → GC9A01 SCL (pelo Y)' }, { t: i('SCK'), info: 'D18 → ILI9341 SCK (pelo Y)' }], 'c-bus');
-    yRoute(e('RD23'), [{ t: g('SDA'), info: 'D23 → GC9A01 SDA (pelo Y)' }, { t: i('SDI'), info: 'D23 → ILI9341 SDI (pelo Y)' }], 'c-bus');
-    yRoute(e('RD4'), [{ t: g('RST'), info: 'D4 → GC9A01 RST (pelo Y)' }, { t: i('RESET'), info: 'D4 → ILI9341 RESET (pelo Y)' }], 'c-bus');
+    yRoute(e('RD18'), [{ t: g('SCL'), info: 'D18 → GC9A01 SCL (pelo Y)' }, { t: i('SCK'), info: 'D18 → ST7789 SCL (pelo Y)' }], 'c-bus');
+    yRoute(e('RD23'), [{ t: g('SDA'), info: 'D23 → GC9A01 SDA (pelo Y)' }, { t: i('SDI'), info: 'D23 → ST7789 SDA (pelo Y)' }], 'c-bus');
+    yRoute(e('RD4'), [{ t: g('RST'), info: 'D4 → GC9A01 RST (pelo Y)' }, { t: i('RESET'), info: 'D4 → ST7789 RES (pelo Y)' }], 'c-bus');
     route(e('RD5'), g('CS'), 'c-gc', 'D5 → GC9A01 CS'); route(e('LD27'), g('DC'), 'c-gc', 'D27 → GC9A01 DC'); route(e('LD32'), g('BL'), 'c-gc', 'D32 → GC9A01 BL (brilho)');
-    route(e('LD26'), i('CS'), 'c-ili', 'D26 → ILI9341 CS'); route(e('LD25'), i('DC'), 'c-ili', 'D25 → ILI9341 DC'); route(e('LD33'), i('LED'), 'c-ili', 'D33 → ILI9341 LED (brilho)');
+    route(e('LD26'), i('CS'), 'c-ili', 'D26 → ST7789 CS'); route(e('LD25'), i('DC'), 'c-ili', 'D25 → ST7789 DC'); route(e('LD33'), i('LED'), 'c-ili', 'D33 → ST7789 BLK (brilho)');
     yRoute(e('R3V3'), [{ t: g('VCC'), info: '3V3 → GC9A01 VCC (pelo Y)' }, { t: r('3V3'), info: '3V3 → receptor IR (pelo Y)', parent: OPTW }], 'c-vcc', PWR);
-    yRoute(e('LVIN'), [{ t: i('VCC'), info: 'VIN (5V) → ILI9341 VCC (pelo Y)' }, { t: r('5V'), info: 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', parent: OPTW }], 'c-5v', PWR);
-    yRoute(e('LGND'), [{ t: i('GND'), info: 'GND → ILI9341 GND (pelo Y)' }, { t: r('GND'), info: 'GND → plaquinha do IR (pelo Y)', parent: OPTW }], 'c-gnd', PWR);
+    yRoute(e('LVIN'), [{ t: i('VCC'), info: 'VIN (5V) → ST7789 VCC (pelo Y) — confira se a placa aceita 5V' }, { t: r('5V'), info: 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', parent: OPTW }], 'c-5v', PWR);
+    yRoute(e('LGND'), [{ t: i('GND'), info: 'GND → ST7789 GND (pelo Y)' }, { t: r('GND'), info: 'GND → plaquinha do IR (pelo Y)', parent: OPTW }], 'c-gnd', PWR);
     route(e('RGND'), g('GND'), 'c-gnd', 'GND → GC9A01 GND', PWR);
     route(r('OUT'), e('LD14'), 'c-ir', 'Receptor IR OUT → D14', OPTW); route(r('IN'), e('LD13'), 'c-ir', 'D13 → resistor 1 kΩ → base do 2N2222', OPTW);
     syncVis();
