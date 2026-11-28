@@ -104,7 +104,7 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
     <div><b>De pé</b>As telas ficam presas numa moldura frontal, e o ESP32 fica deitado na base, atrás delas. O infravermelho fica numa plaquinha soldada, ao lado.</div>
     <div><b>Montagem</b>As placas ficam de costas, com os pinos pra cima, como você segura pra encaixar os jumpers. Cada fio passa numa altura própria, e o passo a passo acende uma ligação por vez, com o nome do pino nas duas pontas.</div>
     <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. Atrás ela tem uma peça Q1 que quase certamente é um regulador de 3,3 V (junto do jumper J1 aberto), por isso vai no VIN (5V). Confirme quando chegar: leia a marcação do Q1 (ex.: AMS1117-3.3 ou 662K) ou ligue só a tela no VIN e meça cerca de 3,3 V na aba do Q1 antes de ligar o resto.</div>
-    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mover: aponte o raio pra montagem (ele fica branco), segure o gatilho ou a pinça e arraste; clique fora dela não faz nada. Com as duas mãos segurando: afaste ou aproxime pra zoom e gire uma mão em volta da outra pra girar. No controle, o analógico pra cima/baixo dá zoom e pros lados gira. A barrinha na frente tem ↺, −, Tamanho real, + e ↻, e embaixo "Pôr na mesa". Pra deixar em cima da mesa: arraste a montagem até perto dela (aparece um anel branco e ela gruda); pra tirar, levante mais de 6 cm. Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa. Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
+    <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mover: aponte o raio pra montagem (ele fica branco), segure a pinça (ou o gatilho) e arraste; clique fora dela não faz nada. Zoom: faça pinça com as duas mãos e afaste ou aproxime (ela cresce no lugar). Girar: feche uma mão (punho), com a palma virada pra você, e gire o punho como um botão de rádio; abrir a mão para. Os botões (do cartão e da barrinha) também podem ser apertados encostando a ponta do indicador neles. No controle, o analógico pra cima/baixo dá zoom e pros lados gira. A barrinha na frente tem ↺, −, Tamanho real, + e ↻, e embaixo "Pôr na mesa". Pra deixar em cima da mesa: arraste a montagem até perto dela (aparece um anel branco e ela gruda); pra tirar, levante mais de 6 cm. Escolha Montagem antes de entrar no AR (lá dentro não dá pra trocar o modo); ela aparece com o dobro do tamanho, como uma lupa. Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
   </div>
 </div>
 
@@ -982,6 +982,70 @@ void main(){
     two = { a, b, d0: Math.max(.01, v.length()), ang0: Math.atan2(v.x, v.z), mid0: pa.clone().add(pb).multiplyScalar(.5), pos0: root.position.clone(), rot0: root.rotation.y, s0: root.scale.x };
   }
   function startGrab(frame, src) { const p = handPos(frame, src); if (p) grab = { src, h0: p, pos0: root.position.clone() }; }
+  // ---- girar com o punho fechado, palma virada pra você, como se girasse um botão de rádio ----
+  // Usa as articulações da mão (hand-tracking). Punho = as 4 pontas dos dedos voltaram pra perto dos nós dos dedos.
+  // Começa só com a palma virada pro headset (3 quadros seguidos); depois de começar, basta manter o punho fechado.
+  const KNOB_GAIN = 1.3;
+  let kn = null; const knCount = new Map();
+  const jpos = (frame, hand, name) => { const j = hand.get(name), p = j && frame.getJointPose(j, refSp()); return p ? V(p.transform.position.x, p.transform.position.y, p.transform.position.z) : null; };
+  function fistInfo(frame, src) {
+    const h = src.hand; if (!h || !frame.getJointPose) return null;
+    const w = jpos(frame, h, 'wrist'), im = jpos(frame, h, 'index-finger-metacarpal'), pm = jpos(frame, h, 'pinky-finger-metacarpal'), mk = jpos(frame, h, 'middle-finger-phalanx-proximal');
+    if (!w || !im || !pm || !mk) return null;
+    let curled = true;
+    for (const f of ['index', 'middle', 'ring', 'pinky']) {
+      const tip = jpos(frame, h, f + '-finger-tip'), kn1 = jpos(frame, h, f + '-finger-phalanx-proximal');
+      if (!tip || !kn1) return null;
+      if (tip.distanceTo(w) > kn1.distanceTo(w) * 1.25) { curled = false; break; }   // aberto ~1,9×; pinça ~1,5×; punho ~1,1×
+    }
+    let n = im.clone().sub(w).cross(pm.clone().sub(w)).normalize();                 // normal da palma (mão direita)
+    if (src.handedness === 'left') n.negate();
+    return { curled, w, up: mk.clone().sub(w), n };
+  }
+  function knobAngle(f, axis) { const r = f.up.clone(); r.addScaledVector(axis, -r.dot(axis)); return r.normalize(); }
+  function knob(frame) {
+    const head = V(0, 0, 0); renderer.xr.getCamera(camera).getWorldPosition(head);
+    if (kn) {                                                        // girando: segue o giro do punho em volta do eixo mão→olhos
+      const f = fistInfo(frame, kn.src);
+      if (!f || !f.curled) return knobEnd();
+      const r = knobAngle(f, kn.axis), ang = Math.atan2(kn.r0.clone().cross(r).dot(kn.axis), kn.r0.dot(r));
+      root.rotation.y = kn.rot0 + ang * KNOB_GAIN;
+      ring.position.set(root.position.x, root.position.y + .002, root.position.z); ring.scale.setScalar(2.2); ring.visible = true;
+      return;
+    }
+    for (const src of xrSession.inputSources) {
+      if (!src.hand || held.has(src)) { knCount.delete(src); continue; }
+      const f = fistInfo(frame, src); if (!f) continue;
+      const toHead = head.clone().sub(f.w).normalize();
+      const ok = f.curled && Math.abs(f.n.dot(toHead)) > .35;   // (aceita os dois lados da palma: o sinal da normal varia com a mão)
+      const c = ok ? (knCount.get(src) || 0) + 1 : 0; knCount.set(src, c);
+      if (c >= 3) { kn = { src, axis: toHead, r0: knobAngle(f, toHead), rot0: root.rotation.y }; knCount.clear(); return; }
+    }
+  }
+  function knobEnd() { kn = null; ring.scale.setScalar(1); }
+  // ---- tocar nos botões com a ponta do indicador (sem raio) ----
+  // Aperta quando o dedo atravessa a face do botão vindo da frente; só aperta de novo depois de afastar o dedo.
+  const poke = new Map();                                          // mão -> { armed, over }
+  function pokeButtons(frame) {
+    const btns = (CARD.visible ? BTN : []).concat(HUD.visible ? HUDB : []).filter(visible); if (!btns.length) return;
+    for (const src of xrSession.inputSources) {
+      if (!src.hand || !frame.getJointPose) continue;
+      const tip = jpos(frame, src.hand, 'index-finger-tip'); if (!tip) continue;
+      const st = poke.get(src) || { armed: true, over: null }; poke.set(src, st);
+      let best = null;
+      for (const b of btns) {
+        const loc = b.worldToLocal(tip.clone()), g = b.geometry.parameters;
+        if (Math.abs(loc.x) > g.width / 2 || Math.abs(loc.y) > g.height / 2) continue;
+        const n = V(0, 0, 1).transformDirection(b.matrixWorld), depth = tip.clone().sub(b.getWorldPosition(V(0, 0, 0))).dot(n);   // metros na frente (+) ou atrás (−)
+        if (depth > -.03 && depth < .04 && (!best || Math.abs(depth) < Math.abs(best.depth))) best = { b, depth };
+      }
+      if (best) {
+        best.b.scale.setScalar(1.12);
+        if (st.armed && best.depth < .006) { st.armed = false; best.b.userData.act(); best.b.scale.setScalar(.92); }   // apertou
+      }
+      if (!best || best.depth > .02) st.armed = true;            // afastou o dedo: pode apertar de novo
+    }
+  }
   arBtn.addEventListener('click', async () => {
     try { xrSession = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['hit-test', 'local-floor', 'hand-tracking'] }); }
     catch (e) { arMsg.textContent = 'Não consegui abrir o modo AR: ' + e.message; return; }
@@ -1013,7 +1077,7 @@ void main(){
     Array.from(xrSession.inputSources).forEach(addSrc);
     xrSession.addEventListener('end', () => {
       xrSession = null; held.clear(); onBtn.clear(); grab = null; two = null; HUD.visible = false; table.visible = true;
-      srcHits.clear(); lastTable = null; ring.visible = false;
+      srcHits.clear(); lastTable = null; ring.visible = false; knobEnd(); knCount.clear(); poke.clear();
       camera.near = saved.near; camera.far = saved.far; camera.updateProjectionMatrix();
       root.scale.setScalar(1); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.visible = true;
       camera.position.copy(HOME.pos); controls.target.copy(HOME.target); applyTheme(); applyQuality(quality); resize();
@@ -1034,23 +1098,20 @@ void main(){
     if (frame && xrSession) {
       // logo ao entrar: aparece 45 cm à frente e 35 cm abaixo dos olhos
       if (firstFrame) { firstFrame = false; const cam = renderer.xr.getCamera(camera), p = V(0, 0, 0), d = V(0, 0, 0); cam.getWorldPosition(p); cam.getWorldDirection(d); d.y = 0; if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize(); placeAt(p.add(d.multiplyScalar(.45)).add(V(0, -.35, 0))); }
-      if (two) {                                                   // duas mãos: zoom + giro + mover, em volta do ponto entre elas
+      // (28/11) cada gesto faz UMA coisa só (antes as duas pinças também giravam e moviam, e a montagem "fugia" ao aumentar:
+      // ela crescia a partir do ponto entre as mãos, então quanto maior o zoom, mais longe ela ia)
+      if (two) {                                                   // duas pinças: só zoom; a montagem fica no lugar, crescendo a partir da base
         const pa = handPos(frame, two.a), pb = handPos(frame, two.b);
-        if (pa && pb) {
-          const v = pb.clone().sub(pa), mid = pa.clone().add(pb).multiplyScalar(.5), da = Math.atan2(v.x, v.z) - two.ang0;
-          setZoom3(two.s0 * v.length() / two.d0); const k = root.scale.x / two.s0;
-          root.rotation.y = two.rot0 + da;
-          const off = two.pos0.clone().sub(two.mid0); off.y = 0; off.applyAxisAngle(V(0, 1, 0), da).multiplyScalar(k);
-          root.position.set(mid.x + off.x, two.pos0.y + (mid.y - two.mid0.y), mid.z + off.z);
-        }
+        if (pa && pb) setZoom3(two.s0 * pa.distanceTo(pb) / two.d0);
       } else if (grab) { const p = handPos(frame, grab.src); if (p) root.position.copy(grab.pos0).add(p.sub(grab.h0)); }
+      if (!two && !grab) knob(frame); else knobEnd();
       // superfícies deitadas onde os raios batem; guarda a mais perto da montagem (pro botão "Pôr na mesa")
       srcHits.forEach(e => { e.hit = null; if (!e.hs) return; const hs = frame.getHitTestResults(e.hs), pose = hs.length ? hs[0].getPose(refSp()) : null; if (!pose) return;
         const m = new THREE.Matrix4().fromArray(pose.transform.matrix), up = V(0, 1, 0).transformDirection(m);
         if (up.y < .85) return;                                      // parede ou superfície inclinada: ignora
         e.hit = V(0, 0, 0).setFromMatrixPosition(m);
         if (Math.hypot(e.hit.x - root.position.x, e.hit.z - root.position.z) < .5) lastTable = e.hit.clone(); });
-      ring.visible = false;
+      ring.visible = !!kn;
       if (grab) { const e = srcHits.get(grab.src), h = e && e.hit;
         if (h && Math.abs(root.position.y - h.y) < SNAP) { root.position.y = h.y; ring.position.set(root.position.x, h.y + .002, root.position.z); ring.visible = true; } }
       for (const src of xrSession.inputSources) { const gp = src.gamepad; if (!gp || gp.axes.length < 4) continue;
@@ -1062,6 +1123,7 @@ void main(){
       HUDB.concat(BTN).forEach(b => b.scale.setScalar(1));
       ctls.forEach(c => { if (!c.visible) return; const b = btnFromRay(c.matrixWorld), over = !b && rayHitsModel(c.matrixWorld);
         c.userData.line.material.color.setHex(b || over || grab || two ? RAY_OVER : RAY_IDLE); if (b) b.object.scale.setScalar(1.12); });
+      pokeButtons(frame);
     } else controls.update();
     // fio do passo atual pulsando
     if (poseName === 'build' && stepIdx) { const k = reduce ? .3 : .28 + .22 * Math.sin(now / 170); stepObjs.forEach(o => { if (o.userData.cur && !o.isSprite) o.material.emissive.copy(o.material.color).multiplyScalar(k); }); }
