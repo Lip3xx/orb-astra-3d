@@ -312,7 +312,7 @@ void main(){
   const scene = new THREE.Scene();
   const root = new THREE.Group(); scene.add(root);          // tudo em milímetros; no AR vira 0.001 (metros)
   const camera = new THREE.PerspectiveCamera(36, 1, 1, 4000);
-  const HOME = { pos: V(15, 100, 205), target: V(0, 30, -14) };
+  const HOME = { pos: V(5, 100, 200), target: V(-5, 30, -14) };
   camera.position.copy(HOME.pos);
   const controls = new THREE.OrbitControls(camera, canvas);
   controls.target.copy(HOME.target); controls.enableDamping = true; controls.dampingFactor = .08;
@@ -367,7 +367,7 @@ void main(){
     if (bg) { g.fillStyle = bg; const r = 14; g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, c.height, r); g.arcTo(w, c.height, 0, c.height, r); g.arcTo(0, c.height, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.fill(); }
     g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, bg ? 14 : 4, c.height / 2 + 2);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: kind === 'pin', transparent: true }));
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: kind !== 'title', transparent: true }));
     s.scale.set(size * c.width / c.height, size, 1); s.renderOrder = 10; s.position.set(x, y, z); s.userData.kind = kind; parent.add(s); labels.push(s); return s;
   }
 
@@ -454,7 +454,7 @@ void main(){
   const cab = mesh(capGeo, M.glass, GC, 0, 0, 1.7 + 8 - capR); cab.rotation.x = Math.PI / 2; cab.castShadow = false;
   const gcN = ['VCC','GND','SCL','SDA','DC','CS','RST','BL'], G = {};
   header(GC, gcN.map((_, i) => V(-8.89 + i * 2.54, -24.5, 0)), gcN.map(() => true)).forEach((t, i) => G[gcN[i]] = t);
-  label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff' });
+  label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff', kind: 'title' });
   gcN.forEach((n, i) => label(GC, n, -8.89 + i * 2.54, -29.5, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= tela de texto (ILI9341 2.4") =================
@@ -467,18 +467,18 @@ void main(){
     mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }), M.pcbRed, ILI, 0, 0, -1.6);
     const btex = silk(9, 38, g => { g.fillStyle = '#ffeaea'; g.font = '600 1.15px "IBM Plex Mono", monospace'; g.textAlign = 'left';
       ['VCC','GND','CS','RESET','DC','SDI(MOSI)','SCK','LED','SDO(MISO)','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'].forEach((n, i) => g.fillText(n, -2.6, -16.51 + i * 2.54 + .4)); });
-    const back = mesh(new THREE.PlaneGeometry(9, 38), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, -30, 0, -1.62); back.rotation.y = Math.PI;
-    box(ILI, 60.5, 42.5, 2.4, M.bezel, 4, 0, 1.2);                                           // conjunto do display
-    box(ILI, 61, 43, .4, M.white, 4, 0, .1, true);                                           // moldura branca do backlight
-    mesh(new THREE.PlaneGeometry(48.96, 36.72), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, 5.5, 0, 2.42);
-    mesh(new THREE.PlaneGeometry(58, 41.5), M.screenGlass, ILI, 4, 0, 2.45).castShadow = false;
-    box(ILI, 25, 25, 2.6, M.steel, 14, 0, -2.9, true);                                       // leitor de cartão SD (atrás)
-    box(ILI, 4, 2.5, 1.6, M.chip, -22, 12, -2.4, true); [[-22, 6], [-22, -6], [-24, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
+    const back = mesh(new THREE.PlaneGeometry(9, 38), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), ILI, 30, 0, -1.62); back.rotation.y = Math.PI;
+    box(ILI, 60.5, 42.5, 2.4, M.bezel, -4, 0, 1.2);                                           // conjunto do display
+    box(ILI, 61, 43, .4, M.white, -4, 0, .1, true);                                           // moldura branca do backlight
+    mesh(new THREE.PlaneGeometry(48.96, 36.72), new THREE.MeshBasicMaterial({ map: txtTex, toneMapped: false }), ILI, -5.5, 0, 2.42);
+    mesh(new THREE.PlaneGeometry(58, 41.5), M.screenGlass, ILI, -4, 0, 2.45).castShadow = false;
+    box(ILI, 25, 25, 2.6, M.steel, -14, 0, -2.9, true);                                       // leitor de cartão SD (atrás)
+    box(ILI, 4, 2.5, 1.6, M.chip, 22, 12, -2.4, true); [[22, 6], [22, -6], [24, -12]].forEach(([x, y]) => box(ILI, 1.6, .8, .7, M.cap, x, y, -1.95, true));
   })();
   const ilN = ['VCC','GND','CS','RESET','DC','SDI','SCK','LED','SDO','T_CLK','T_CS','T_DIN','T_DO','T_IRQ'], I = {};
-  header(ILI, ilN.map((_, i) => V(-35.5 + 3, 16.51 - i * 2.54, 0)), ilN.map((_, i) => i < 8)).forEach((t, i) => I[ilN[i]] = t);
-  label(ILI, 'ILI9341 2.4" · texto', 4, 26, 4, { size: 3.2, bg: 'rgba(176,37,37,.92)', color: '#ffffff' });
-  ilN.slice(0, 8).forEach((n, i) => label(ILI, n, -38.5, 16.51 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
+  header(ILI, ilN.map((_, i) => V(35.5 - 3, 16.51 - i * 2.54, 0)), ilN.map((_, i) => i < 8)).forEach((t, i) => I[ilN[i]] = t);
+  label(ILI, 'ILI9341 2.4" · texto', -4, 26, 4, { size: 3.2, bg: 'rgba(176,37,37,.92)', color: '#ffffff', kind: 'title' });
+  ilN.slice(0, 8).forEach((n, i) => label(ILI, n, 38.5, 16.51 - i * 2.54, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= infravermelho numa plaquinha soldada (opcional) =================
   const IR = new THREE.Group(); root.add(IR);
@@ -511,18 +511,18 @@ void main(){
   // ================= moldura e base (só de pé) =================
   const FRAME = new THREE.Group(); root.add(FRAME);
   (function buildFrame() {
-    const W = 137, H = 66, x0 = 1.5 - W / 2, y0 = 7;
+    const W = 125, H = 66, x0 = -2.25 - W / 2, y0 = 7;
     const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x0 + W, y0); s.lineTo(x0 + W, y0 + H); s.lineTo(x0, y0 + H); s.closePath();
     const hc = new THREE.Path(); hc.absarc(-38, 40, 16.4, 0, Math.PI * 2, true); s.holes.push(hc);
-    const hr = new THREE.Path(); const rx = 27.5 - 25.5, ry = 40 - 19.4; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 38.8); hr.lineTo(rx + 51, ry + 38.8); hr.lineTo(rx + 51, ry); hr.closePath(); s.holes.push(hr);
-    mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, FRAME, 0, 0, 3.2);
-    box(FRAME, W, 6, 92, M.base, 1.5, 3, -36);
+    const hr = new THREE.Path(); const rx = 8.7 - 25.5, ry = 40 - 19.4; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 38.8); hr.lineTo(rx + 51, ry + 38.8); hr.lineTo(rx + 51, ry); hr.closePath(); s.holes.push(hr);
+    mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, FRAME, 0, 0, 6.2);
+    box(FRAME, W, 6, 96, M.base, -2.25, 3, -35);
   })();
 
   // ================= poses: de pé e deitado =================
   const POSE = {
-    stand: { floor: 6, GC: [V(-38, 40, 0), 0], ILI: [V(22, 40, 0), 0], ESP: [V(0, 6 + 19.7, -48), -Math.PI / 2], IR: [V(48, 6, -52), 0], frame: true },
-    lie:   { floor: 0, GC: [V(-38, 19.7, 0), -Math.PI / 2], ILI: [V(22, 19.7, 0), -Math.PI / 2], ESP: [V(0, 19.7, -62), -Math.PI / 2], IR: [V(48, 0, -66), 0], frame: false },
+    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(14.2, 40, 0), 0], ESP: [V(-2, 6 + 19.7, -48), -Math.PI / 2], IR: [V(43, 6, -70), 0], frame: true },
+    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -Math.PI / 2], ILI: [V(14.2, 19.7, 0), -Math.PI / 2], ESP: [V(-2, 19.7, -62), -Math.PI / 2], IR: [V(43, 0, -84), 0], frame: false },
   };
   let poseName = 'stand';
   function applyPose(name) {
