@@ -90,7 +90,7 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
   </div>
 
   <div class="legend" aria-label="Cores dos fios">
-    <span><i class="sw" style="background:var(--c-bus)"></i>Compartilhado pelas telas (jumper em Y)</span>
+    <span><i class="sw" style="background:var(--c-bus)"></i>Compartilhado pelas telas (pela mini protoboard)</span>
     <span><i class="sw" style="background:var(--c-gc)"></i>Tela redonda</span>
     <span><i class="sw" style="background:var(--c-ili)"></i>Tela de texto</span>
     <span><i class="sw" style="background:var(--c-ir)"></i>Infravermelho</span>
@@ -102,9 +102,11 @@ button:focus-visible { outline: 2px solid var(--c-bus); outline-offset: 2px; }
   <div class="tips">
     <div><b>As telas</b>A tela redonda roda o mesmo desenho da orb da Astra. A de texto repete o modo cabeceira: relógio, data, música tocando e uso do PC; quando a Astra fala, mostra a conversa.</div>
     <div><b>Tamanhos aproximados</b>As peças estão em milímetros, nas medidas típicas. Serve pra visualizar, não pra conferir encaixe.</div>
-    <div><b>De pé</b>As telas ficam presas numa moldura frontal, e o ESP32 fica deitado na base, atrás delas. O infravermelho fica numa plaquinha soldada, ao lado.</div>
+    <div><b>De pé (na caixa)</b>As duas telas ficam numa face da frente inclinada 40° pra trás, porque você vê de cima: sentado (70 a 100 cm de distância, uns 50 cm acima) e em pé (uns 90 cm acima) ficam a no máximo uns 20° do centro da tela. Dentro, o ESP32 fica no fundo com os pinos pra cima, em pezinhos, com o USB-C saindo pela lateral esquerda; a mini protoboard fica ao lado dele. As paredes aparecem transparentes pra ver o espaço; as medidas da caixa ficam escritas em cima dela. O infravermelho fica fora da caixa, ligado por um cabo de 5 fios.</div>
+    <div><b>Mini protoboard</b>No lugar dos jumpers em Y: cada meia-coluna tem 5 furos ligados por dentro, então o fio do ESP32 entra num furo e os fios das peças saem dos furos ao lado. Colunas 1 = D18, 3 = D23, 5 = D4, 9 = 3V3 e 11 = GND. Dentro da caixa, jumpers de 10 cm (os de 20 cm embolam).</div>
     <div><b>Montagem</b>As placas ficam de costas, com os pinos pra cima, como você segura pra encaixar os jumpers. Cada fio passa numa altura própria, e o passo a passo acende uma ligação por vez, com o nome do pino nas duas pontas.</div>
-    <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. Atrás ela tem uma peça Q1 que quase certamente é um regulador de 3,3 V (junto do jumper J1 aberto), por isso vai no VIN (5V). Confirme quando chegar: leia a marcação do Q1 (ex.: AMS1117-3.3 ou 662K) ou ligue só a tela no VIN e meça cerca de 3,3 V na aba do Q1 antes de ligar o resto.</div>
+    <div><b>A tela de texto</b>A ST7789 2,4" (GMT024-10) tem 7 pinos e nenhum de brilho: a luz de fundo fica sempre acesa, e o D33 ficou livre. O VCC vai no 3,3 V, que funciona tenha ela regulador ou não. Ela fica deitada (larga): se não for IPS, o sentar e levantar cai no lado em que ela aguenta melhor o ângulo.</div>
+    <div><b>A tela redonda</b>GC9A01 "Tipo 1": 7 pinos, sem pino de brilho, só 3,3 V. A ordem dos pinos não foi confirmada no anúncio: ligue pelo nome impresso na placa. Por cima vai um cabochão de 35 mm (a área que acende tem 32,4 mm).</div>
     <div><b>No Quest</b>Abra esta página no navegador do Meta Quest e toque em "Ver na mesa (AR)". A montagem aparece na sua frente logo ao entrar. Pra mover: aponte o raio pra montagem (ele fica branco), segure a pinça (ou o gatilho) e arraste; clique fora dela não faz nada. Zoom: faça pinça com as duas mãos e afaste ou aproxime (ela cresce no lugar). Girar: estique o indicador e o médio apontando pra baixo (anelar e mindinho dobrados): aparece um anel na ponta dos dedos; gire os dedos em volta dele como um botão de verdade. Menu: vire a palma de uma mão pra cima, com a mão aberta, e os botões aparecem em cima dela (modo, zoom, tamanho real, girar 30°, pôr na mesa, infravermelho, separar peças, nomes); aperte encostando o dedo da outra mão. Aponte o raio pra um pino ou fio pra ver o nome e pra onde vai. No controle, o analógico pra cima/baixo dá zoom e pros lados gira. Pra deixar em cima da mesa: arraste a montagem até perto dela (aparece um anel branco e ela gruda); pra tirar, levante mais de 6 cm. A Montagem aparece com o dobro do tamanho, como uma lupa (dá pra trocar o modo pelo menu do pulso). Na Montagem, mire o raio nos botões do cartão (Voltar, Tudo, Próximo); o botão lateral do controle também avança.</div>
   </div>
 </div>
@@ -438,7 +440,7 @@ void main(){
   const ESP = new THREE.Group(); root.add(ESP);
   const espL = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
   const espR = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
-  const usedE = new Set(['LD32','LD25','LD26','LD27','LD14','LD13','LGND','LVIN','RD23','RD18','RD5','RD4','RGND','R3V3']);
+  const usedE = new Set(['LD25','LD26','LD27','LD14','LD13','LVIN','RD23','RD18','RD5','RD4','RGND','R3V3']);
   (function buildESP() {
     const tex = silk(52, 28.4, g => {
       g.fillStyle = '#e9ecee'; g.font = '600 1.35px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
@@ -494,7 +496,7 @@ void main(){
     [[-14, 12], [14, 12]].forEach(([x, y]) => { const h = new THREE.Path(); h.absarc(x, y, 1.2, 0, Math.PI * 2, true); shape.holes.push(h); });
     const pcb = mesh(new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false, curveSegments: 48 }), M.pcbBlue, GC, 0, 0, -1.6);
     const btex = silk(24, 6, g => { g.fillStyle = '#eef2ff'; g.font = '600 1.25px "IBM Plex Mono", monospace'; g.textAlign = 'center';
-      ['VCC','GND','SCL','SDA','DC','CS','RST','BL'].forEach((n, i) => { g.save(); g.translate(-8.89 + i * 2.54, 1.6); g.rotate(-Math.PI / 2); g.fillText(n, 0, .4); g.restore(); }); });
+      ['VCC','GND','SCL','SDA','DC','CS','RST'].forEach((n, i) => { g.save(); g.translate(-7.62 + i * 2.54, 1.6); g.rotate(-Math.PI / 2); g.fillText(n, 0, .4); g.restore(); }); });
     const back = mesh(new THREE.PlaneGeometry(24, 6), new THREE.MeshStandardMaterial({ map: btex, transparent: true, roughness: .45 }), GC, 0, -22.8, -1.62); back.rotation.y = Math.PI;
     cyl(GC, 17.8, 1.6, M.bezel, 0, 0, .8, 64).rotation.x = Math.PI / 2;                      // corpo do display
     cyl(GC, 17.9, .5, M.steel, 0, 0, .1, 64, true).rotation.x = Math.PI / 2;                 // aro de metal
@@ -503,13 +505,14 @@ void main(){
     box(GC, 10, 3, .3, mat(0xd9a531, { roughness: .4 }), 0, -16.5, -1.75, true);              // fita flexível do display
     box(GC, 3, 3, .8, M.chip, 6, -8, -2, true); box(GC, 1.6, .8, .6, M.cap, -6, -9, -1.9, true);
   })();
-  // cabochão de vidro de 30 mm por cima da orb
-  const capR = 18.06, capGeo = new THREE.SphereGeometry(capR, 72, 36, 0, Math.PI * 2, 0, Math.asin(15 / capR));
+  // (30/11) cabochão de vidro de 35 mm (a área que acende tem 32,4 mm; o de 30 mm cobria a borda), 8 mm de altura
+  const capR = 23.14, capGeo = new THREE.SphereGeometry(capR, 72, 36, 0, Math.PI * 2, 0, Math.asin(17.5 / capR));
   const cab = mesh(capGeo, M.glass, GC, 0, 0, 1.7 + 8 - capR); cab.rotation.x = Math.PI / 2; cab.castShadow = false;
-  const gcN = ['VCC','GND','SCL','SDA','DC','CS','RST','BL'], G = {};
-  header(GC, gcN.map((_, i) => V(-8.89 + i * 2.54, -24.5, 0)), gcN.map(() => true), gcN, 'Tela redonda').forEach((t, i) => G[gcN[i]] = t);
+  // (30/11) GC9A01 "Tipo 1": 7 pinos, sem pino de brilho. A ordem real não foi confirmada: ligue pelo nome impresso na placa.
+  const gcN = ['VCC','GND','SCL','SDA','DC','CS','RST'], G = {};
+  header(GC, gcN.map((_, i) => V(-7.62 + i * 2.54, -24.5, 0)), gcN.map(() => true), gcN, 'Tela redonda').forEach((t, i) => G[gcN[i]] = t);
   const tGC = label(GC, 'GC9A01 · orb', 0, 26, 4, { size: 3.2, bg: 'rgba(27,63,134,.92)', color: '#ffffff', kind: 'title' });
-  gcN.forEach((n, i) => label(GC, n, -8.89 + i * 2.54, -29.5, -10, { size: 1.5, kind: 'pin' }));
+  gcN.forEach((n, i) => label(GC, n, -7.62 + i * 2.54, -29.5, -10, { size: 1.5, kind: 'pin' }));
 
   // ================= tela de texto: ST7789 2.4" GMT024-10 V2.1 (placa 71 x 42,5 mm, 7 pinos, sem touch, sem pino de brilho) =================
   // Pinos (o 1 é a ilha quadrada): GND, VCC, SCK, SDA, RST, DC, CS. Atrás tem o Q1 (SOT-223, quase certamente regulador 3,3 V) e o jumper J1 aberto.
@@ -564,23 +567,78 @@ void main(){
     function resistor(x, z, bands) { const r = cyl(IR, 1.1, 6.2, mat(0xd7bf8c, { roughness: .5 }), x, 3.2, z, 18); r.rotation.z = Math.PI / 2;
       bands.forEach((b, i) => { const k = cyl(IR, 1.15, .45, mat(b), x - 1.8 + i * 1.2, 3.2, z, 18); k.rotation.z = Math.PI / 2; });
       box(IR, 10, .4, .4, M.tin, x, 2.2, z, true); }
-    resistor(-4, -6, [0x6b3e1f, 0x111111, 0x6b3e1f, 0xc9a54a]);   // 100 Ω
+    resistor(-4, -6, [0x6b3e1f, 0x111111, 0x6b3e1f, 0xc9a54a]);   // 47 a 100 Ω (LED IR)
     resistor(-4, -1.5, [0x6b3e1f, 0x111111, 0xc0392b, 0xc9a54a]);  // 1 kΩ
-    label(IR, 'Infravermelho', 0, 16, 0, { size: 2.6 });
-    label(IR, 'receptor', -10, 12, 6, { size: 1.6, kind: 'pin' }); label(IR, 'LED IR', 6, 11, 9, { size: 1.6, kind: 'pin' });
+    label(IR, 'Infravermelho · fica fora da caixa', 0, 16, 0, { size: 2.6 });
+    label(IR, 'receptor KY-022', -10, 12, 6, { size: 1.6, kind: 'pin' }); label(IR, 'LED IR', 6, 11, 9, { size: 1.6, kind: 'pin' });
   })();
   // pontos de solda onde chegam os fios (na borda de trás da plaquinha)
   const IRP = {}; [['3V3', -12], ['GND', -6], ['OUT', 0], ['IN', 6], ['5V', 12]].forEach(([n, x]) => { IRP[n] = { p: V(x, 1.8, -10), d: V(0, 1, -.3).normalize() }; box(IR, 1.6, .4, 1.6, M.tin, x, 1.7, -10, true); label(IR, n, x, 4, -12.5, { size: 1.4, kind: 'pin' }); });
 
-  // ================= moldura e base (só de pé) =================
+  // ================= mini protoboard de 170 furos (substitui os jumpers em Y) =================
+  // 47 x 35 x 8,5 mm, 17 colunas; cada meia-coluna de 5 furos é ligada por dentro. Deitada: furos pra cima (+Y).
+  // Colunas usadas (contando da ponta, 1 a 17): 1 = D18 (SCK/SCL), 3 = D23 (SDA), 5 = D4 (RST), 9 = 3V3, 11 = GND.
+  const PROTO = new THREE.Group(); root.add(PROTO);
+  const PB = { D18: 0, D23: 2, D4: 4, V33: 8, GND: 10 };
+  (function buildProto() {
+    const t = silk(47, 35, g => { g.fillStyle = '#f1efe8'; g.fillRect(-23.5, -17.5, 47, 35); g.fillStyle = '#d9d6cc'; g.fillRect(-23.5, -1.3, 47, 2.6);
+      g.fillStyle = '#2b2b2b'; for (let c = 0; c < 17; c++) for (let k = 0; k < 5; k++) [1, -1].forEach(sg => g.fillRect((c - 8) * 2.54 - .55, sg * (3.81 + k * 2.54) - .55, 1.1, 1.1)); });
+    const side = mat(0xf1efe8, { roughness: .6 });
+    mesh(new THREE.BoxGeometry(47, 8.5, 35), [side, side, new THREE.MeshStandardMaterial({ map: t, roughness: .6 }), side, side, side], PROTO, 0, 4.25, 0);
+    label(PROTO, 'mini protoboard', 0, 13, -14, { size: 2.2 });
+    [['D18', PB.D18], ['D23', PB.D23], ['D4', PB.D4], ['3V3', PB.V33], ['GND', PB.GND]].forEach(([n, c]) => label(PROTO, n, (c - 8) * 2.54, 10, 18.5, { size: 1.4, kind: 'pin' }));
+  })();
+  const PH = (col, k) => ({ p: V((col - 8) * 2.54, 14.5, 3.81 + k * 2.54), d: V(0, 1, 0) });   // ponta do jumper macho no furo
+  const PPINS = [], PPIN_GEO = new THREE.BoxGeometry(2.4, 6, 2.4);
+  function protoPin(t) { const m = mesh(PPIN_GEO, M.black, PROTO, t.p.x, 11.5, t.p.z); PPINS.push(m); }
+
+  // ================= caixa (só de pé): face da frente inclinada 40° pra trás, laterais transparentes =================
+  // A pessoa vê de cima: sentada (70 a 100 cm de distância, ~50 cm acima) e em pé (~90 cm acima). Com a tela
+  // "olhando" 40° acima da horizontal, os dois casos ficam a no máximo ~20° do centro da tela.
+  const TILT = 40 * Math.PI / 180, TC = Math.cos(TILT), TS = Math.sin(TILT);
+  const PIV = V(0, 24, 30);                                        // borda de baixo da face inclinada (lado de fora)
+  // ponto da face (x; y de 7 a 73 = de baixo pra cima; z 9,2 = lado de fora da placa) → posição na mesa
+  const panelPt = (x, y, z) => V(x, PIV.y + (y - 7) * TC + (z - 9.2) * TS, PIV.z - (y - 7) * TS + (z - 9.2) * TC);
+  const BX = { xl: -64.4, xr: 53.6, zb: -69, t: 3, fl: 4 };       // paredes de 3 mm, fundo de 4 mm
+  BX.top = panelPt(0, 73, 9.2).y; BX.ztop = panelPt(0, 73, 9.2).z;
+  const ESP_STAND = V(-16, BX.fl + 6.5, -45);                      // ESP32 com os pinos pra cima, em 4 pezinhos de 6,5 mm
+  const GROM = [V(BX.xr - 5, 9, -6), V(BX.xr + 9, 9, -6)];         // furo do cabo de 5 fios do IR (parede da direita)
   const FRAME = new THREE.Group(); root.add(FRAME);
   (function buildFrame() {
-    const W = 118, H = 66, x0 = -5.4 - W / 2, y0 = 7;
+    const glassW = new THREE.MeshPhysicalMaterial({ color: 0xb9c6d2, roughness: .12, metalness: 0, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide });
+    const lineM = new THREE.LineBasicMaterial({ color: 0x9fb0bd, transparent: true, opacity: .75 });
+    const edged = m => { m.castShadow = false; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), lineM)); return m; };
+    // face da frente (opaca), com os furos das telas: mesmas medidas da moldura antiga, agora inclinada
+    const W = BX.xr - BX.xl, H = 66, x0 = BX.xl, y0 = 7;
     const s = new THREE.Shape(); s.moveTo(x0, y0); s.lineTo(x0 + W, y0); s.lineTo(x0 + W, y0 + H); s.lineTo(x0, y0 + H); s.closePath();
-    const hc = new THREE.Path(); hc.absarc(-38, 40, 16.4, 0, Math.PI * 2, true); s.holes.push(hc);
+    const hc = new THREE.Path(); hc.absarc(-38, 40, 18.2, 0, Math.PI * 2, true); s.holes.push(hc);
     const hr = new THREE.Path(); const rx = 8.7 - 25.5, ry = 40 - 19.4; hr.moveTo(rx, ry); hr.lineTo(rx, ry + 38.8); hr.lineTo(rx + 51, ry + 38.8); hr.lineTo(rx + 51, ry); hr.closePath(); s.holes.push(hr);
-    mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, FRAME, 0, 0, 6.2);
-    box(FRAME, W, 6, 96, M.base, -5.4, 3, -35);
+    const PANEL = new THREE.Group(); PANEL.position.copy(PIV); PANEL.rotation.x = -TILT; FRAME.add(PANEL);
+    mesh(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: true, bevelSize: .8, bevelThickness: .8, bevelSegments: 2 }), M.mdf, PANEL, 0, -7, -3);
+    // fundo (opaco) e as paredes transparentes
+    const D = PIV.z - BX.zb;
+    box(FRAME, W, BX.fl, D, M.base, (BX.xl + BX.xr) / 2, BX.fl / 2, (PIV.z + BX.zb) / 2);
+    edged(mesh(new THREE.BoxGeometry(W, PIV.y - BX.fl, BX.t), glassW, FRAME, (BX.xl + BX.xr) / 2, (PIV.y + BX.fl) / 2, PIV.z - BX.t / 2));          // beirada da frente
+    edged(mesh(new THREE.BoxGeometry(W, BX.top - BX.fl, BX.t), glassW, FRAME, (BX.xl + BX.xr) / 2, (BX.top + BX.fl) / 2, BX.zb + BX.t / 2));      // fundo de trás
+    edged(mesh(new THREE.BoxGeometry(W, BX.t, BX.ztop - BX.zb), glassW, FRAME, (BX.xl + BX.xr) / 2, BX.top - BX.t / 2, (BX.ztop + BX.zb) / 2));  // tampa
+    const side = new THREE.Shape(); side.moveTo(PIV.z, BX.fl); side.lineTo(PIV.z, PIV.y); side.lineTo(BX.ztop, BX.top); side.lineTo(BX.zb, BX.top); side.lineTo(BX.zb, BX.fl); side.closePath();
+    [BX.xl + BX.t, BX.xr].forEach(x => { const m = edged(mesh(new THREE.ExtrudeGeometry(side, { depth: BX.t, bevelEnabled: false }), glassW, FRAME, x, 0, 0)); m.rotation.y = -Math.PI / 2; });
+    // pezinhos do ESP32 (os furos das pontas da placa)
+    [[-22, -10], [22, -10], [-22, 10], [22, 10]].forEach(([dx, dz]) => cyl(FRAME, 1.4, 6.5, M.white, ESP_STAND.x + dx, BX.fl + 3.25, ESP_STAND.z + dz, 16, true));
+    // cabo USB-C: sai reto pela parede da esquerda (furo na altura do conector) e vai pro PC
+    const usbY = ESP_STAND.y - 1.6, usbX = ESP_STAND.x - 27;
+    box(FRAME, 7, 2.6, 8.4, M.steel, usbX - 3, usbY, ESP_STAND.z);
+    box(FRAME, 16, 6.5, 11, M.plastic, usbX - 14.5, usbY, ESP_STAND.z);
+    const cable = new THREE.CatmullRomCurve3([V(usbX - 22, usbY, ESP_STAND.z), V(BX.xl - 12, usbY, ESP_STAND.z), V(BX.xl - 40, 2, ESP_STAND.z - 6), V(BX.xl - 70, 2, ESP_STAND.z - 20)]);
+    mesh(new THREE.TubeGeometry(cable, 40, 2, 10, false), M.plastic, FRAME);
+    const gro = cyl(FRAME, 4, BX.t + 2, M.dark, BX.xl + BX.t / 2, usbY, ESP_STAND.z, 20); gro.rotation.z = Math.PI / 2;
+    const gro2 = cyl(FRAME, 3.5, BX.t + 2, M.dark, BX.xr - BX.t / 2, GROM[0].y, GROM[0].z, 20); gro2.rotation.z = Math.PI / 2;
+    label(FRAME, 'cabo USB-C (vai pro PC)', BX.xl - 40, 10, ESP_STAND.z - 6, { size: 2 });
+    label(FRAME, 'cabo de 5 fios do IR', BX.xr + 16, 16, GROM[0].z, { size: 2 });
+    // medidas e ângulo
+    const iw = W - 2 * BX.t, idp = PIV.z - BX.zb - 2 * BX.t, ih = BX.top - BX.t - BX.fl;
+    label(FRAME, `Caixa: ${Math.round(W)} × ${Math.round(D)} × ${Math.round(BX.top)} mm por fora · ~${Math.round(iw)} × ${Math.round(idp)} × ${Math.round(ih)} mm por dentro`, (BX.xl + BX.xr) / 2, BX.top + 16, (BX.ztop + BX.zb) / 2, { size: 3, kind: 'title', bg: 'rgba(20,24,26,.88)', color: '#eef2f0' });
+    label(FRAME, 'telas inclinadas 40° pra trás', BX.xl - 6, PIV.y + 26, PIV.z - 16, { size: 2.2 });
   })();
 
   // ================= sombra de contato embaixo de cada peça =================
@@ -591,7 +649,7 @@ void main(){
   function placeBlobs() {
     BLOBS.forEach(m => { root.remove(m); m.geometry.dispose(); }); BLOBS.length = 0;
     const box3 = new THREE.Box3();
-    [ESP, GC, ILI, IR, FRAME].forEach(g => { if (!g.visible) return;
+    [ESP, GC, ILI, IR, PROTO, FRAME].forEach(g => { if (!g.visible) return;
       box3.setFromObject(g); const w = box3.max.x - box3.min.x, d = box3.max.z - box3.min.z; if (!isFinite(w)) return;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.25, d * 1.25), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .55 }));
       m.rotation.x = -Math.PI / 2; m.position.set((box3.min.x + box3.max.x) / 2, .2, (box3.min.z + box3.max.z) / 2); m.renderOrder = 1;
@@ -605,25 +663,27 @@ void main(){
   // afastadas, com os pinos das telas virados pro ESP32: é como você segura cada uma pra encaixar os jumpers.
   const R90 = Math.PI / 2;
   const POSE = {
-    stand: { floor: 6, GC: [V(-38, 40, 4.2), 0], ILI: [V(10.9, 40, 0), 0], ESP: [V(-8, 6 + 19.7, -48), -R90], IR: [V(36, 6, -70), 0], frame: true },
-    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -R90], ILI: [V(10.9, 19.7, 0), -R90], ESP: [V(-8, 19.7, -62), -R90], IR: [V(36, 0, -84), 0], frame: false },
-    build: { floor: 0, GC: [V(-82, 9.8, 0), R90, 0, R90], ILI: [V(92, 2.6, 0), R90, 0, Math.PI], ESP: [V(0, 3.5, 0), R90], IR: [V(0, 0, -62), 0, Math.PI, 0], frame: false },
+    // (30/11) de pé = dentro da caixa: telas na face inclinada, ESP32 com os pinos pra cima no fundo (USB pra esquerda),
+    // mini protoboard ao lado dele e o infravermelho fora da caixa
+    stand: { floor: BX.fl, GC: [panelPt(-38, 40, 4.2), -TILT], ILI: [panelPt(10.9, 40, 0), -TILT], ESP: [ESP_STAND, R90, 0, Math.PI], PROTO: [V(32, BX.fl, -40), 0, R90, 0], IR: [V(100, 0, 0), 0], frame: true },
+    lie:   { floor: 0, GC: [V(-38, 23.9, 0), -R90], ILI: [V(10.9, 19.7, 0), -R90], ESP: [V(-8, 19.7, -62), -R90], PROTO: [V(50, 0, -45), 0], IR: [V(36, 0, -84), 0], frame: false },
+    build: { floor: 0, GC: [V(-82, 9.8, 0), R90, 0, R90], ILI: [V(92, 2.6, 0), R90, 0, Math.PI], ESP: [V(0, 3.5, 0), R90], PROTO: [V(0, 0, 58), 0], IR: [V(0, 0, -62), 0, Math.PI, 0], frame: false },
   };
   // onde ficam os títulos em cada pose (na montagem vão pras costas das placas, que ficam pra cima)
-  const TITLES = [[tGC, tGC.position.clone(), V(0, 10, -14)], [tILI, tILI.position.clone(), V(-12, 0, -9)], [tESP, tESP.position.clone(), V(8, 0, -7)]];
-  const CAM = { stand: HOME, lie: HOME, build: { pos: V(8, 300, 250), target: V(6, 30, -20) } };
+  const TITLES = [[tGC, tGC.position.clone(), V(0, 10, -14)], [tILI, tILI.position.clone(), V(-12, 0, -9)], [tESP, tESP.position.clone(), V(8, 0, -7), true]];   // o ESP32 também fica de pinos pra cima na caixa
+  const CAM = { stand: { pos: V(75, 140, 220), target: V(12, 30, -18) }, lie: HOME, build: { pos: V(8, 300, 250), target: V(6, 30, -20) } };
   // separar peças: cada uma se afasta na direção que deixa ver por baixo/por trás (0 = montada, 1 = toda separada)
   const EXPL = {
-    stand: { GC: V(0, 12, 40), ILI: V(0, 12, 40), ESP: V(0, 28, -22), IR: V(28, 16, -12) },
-    lie:   { GC: V(-18, 28, 22), ILI: V(18, 28, 22), ESP: V(0, 18, -28), IR: V(22, 12, -16) },
-    build: { GC: V(-38, 12, 0), ILI: V(38, 12, 0), ESP: V(0, 22, 0), IR: V(0, 10, -32) },
+    stand: { GC: V(0, 26, 31), ILI: V(0, 26, 31), ESP: V(0, 48, 0), PROTO: V(0, 34, 0), IR: V(30, 14, 0) },
+    lie:   { GC: V(-18, 28, 22), ILI: V(18, 28, 22), ESP: V(0, 18, -28), PROTO: V(22, 14, -10), IR: V(22, 12, -16) },
+    build: { GC: V(-38, 12, 0), ILI: V(38, 12, 0), ESP: V(0, 22, 0), PROTO: V(0, 10, 30), IR: V(0, 10, -32) },
   };
   let explode = 0;
   let poseName = 'stand';
   function applyPose(name) {
     poseName = name; const P = POSE[name], b = name === 'build';
-    [['GC', GC], ['ILI', ILI], ['ESP', ESP], ['IR', IR]].forEach(([k, g]) => { const [p, rx = 0, ry = 0, rz = 0] = P[k]; g.position.copy(p).addScaledVector(EXPL[name][k], explode); g.rotation.set(rx, ry, rz); });
-    TITLES.forEach(([s, a, z]) => s.position.copy(b ? z : a));
+    [['GC', GC], ['ILI', ILI], ['ESP', ESP], ['PROTO', PROTO], ['IR', IR]].forEach(([k, g]) => { const [p, rx = 0, ry = 0, rz = 0] = P[k]; g.position.copy(p).addScaledVector(EXPL[name][k], explode); g.rotation.set(rx, ry, rz); });
+    TITLES.forEach(([s, a, z, up]) => s.position.copy(b || (up && name === 'stand') ? z : a));
     FRAME.visible = P.frame; CARD.visible = b; $('stepbar').hidden = !b;
     root.updateMatrixWorld(true); placeBlobs();
     root.updateMatrixWorld(true); buildWires();
@@ -648,6 +708,10 @@ void main(){
     const p1 = a.p.clone().add(a.d.clone().multiplyScalar(9)), p4 = b.p.clone().add(b.d.clone().multiplyScalar(9));
     [p1, p4].forEach(p => p.y = Math.max(p.y, fl));
     const m = p1.clone().add(p4).multiplyScalar(.5); m.y = fl;
+    if (poseName === 'stand' && (a.ir || b.ir)) {                 // (30/11) o IR fica fora da caixa: o fio passa pelo furo da parede
+      const o = V(0, (wi % 5) * .9, (wi % 3 - 1) * 1.2), gi = GROM[0].clone().add(o), go = GROM[1].clone().add(o);
+      return tube(a.ir ? [a.p, p1, go, gi, p4, b.p] : [a.p, p1, gi, go, p4, b.p], k, info, parent);
+    }
     const pts = [a.p, p1, m, p4, b.p];
     if (p1.distanceTo(p4) < 14) pts.splice(2, 1);
     return tube(pts, k, info, parent);
@@ -681,50 +745,51 @@ void main(){
     const [x, y] = a.esp ? [a, b] : [b, a];
     harness(x, y, k, info, parent, channel(x)); endTag(la, a, k, parent); endTag(lb, b, k, parent);
   }
-  function split(from, lf, tos, k, parent = WIRES) {               // jumper em Y
-    if (poseName !== 'build') return yRoute(from, tos, k, parent);
-    tos = tos.filter(t => !t.opt || showOpt);                       // sem o infravermelho, o Y vira fio direto
-    if (tos.length === 1) return conn(from, tos[0].t, k, tos[0].info.replace(' (pelo Y)', ''), lf, tos[0].lb, tos[0].parent || parent);
-    const ch = channel(from), j = V(from.p.x, ch.top, ch.z);       // a emenda do Y fica no canal, logo na saída do pino
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 7, 16), M.black.clone()); hub.position.copy(j); hub.castShadow = true;
-    Object.assign(hub.userData, { hub: true, step: curStep }); parent.add(hub); stepObjs.push(hub);
-    harness(from, { p: j }, k, tos.map(t => t.info).join(' + ') + ' (entrada do Y)', parent, ch);
-    tos.forEach(t => harness({ p: j }, t.t, k, t.info, t.parent || parent, ch));
-    endTag(lf, from, k, parent); tos.forEach(t => endTag(t.lb, t.t, k, t.parent || parent));
+  // (30/11) mini protoboard no lugar do jumper em Y: o fio do ESP32 entra numa meia-coluna e de lá sai um fio pra cada peça
+  let lanesB = 0;
+  function link(a, b, k, info, la, lb, parent) {                   // fio da protoboard até a peça
+    if (poseName !== 'build') return route(a, b, k, info, parent);
+    const top = 42 + (lanesB++ % 8) * 1.7, up = t => t.p.clone().add(t.d.clone().multiplyScalar(4));
+    tube(clean([a.p, up(a), V(a.p.x, top, a.p.z), V(b.p.x, top, b.p.z), up(b), b.p]), k, info, parent);
+    if (la) endTag(la, a, k, parent); if (lb) endTag(lb, b, k, parent);
+  }
+  function split(from, lf, tos, k, parent = WIRES, col = 0) {
+    tos = tos.filter(t => !t.opt || showOpt);
+    const hole = i => { const t = PH(col, i); protoPin(t); return Object.assign(W(PROTO, t), { c: PROTO.position }); };
+    conn(from, hole(0), k, `${lf} → mini protoboard (coluna ${col + 1})`, lf, `coluna ${col + 1}`, parent);
+    tos.forEach((t, i) => link(hole(i + 1), t.t, k, t.info, null, t.lb, t.parent || parent));
   }
 
   // ---- as ligações, na ordem da montagem (energia por último). "w" diz onde achar o pino no ESP32 de verdade ----
   const STEPS = [
-    { k: 'c-gc', t: () => 'D5 → CS da tela redonda', w: 'ESP32: fileira do 3V3, 8º pino a partir da antena', d: h => h.conn(h.e('RD5'), h.g('CS'), 'c-gc', 'D5 → GC9A01 CS', 'D5', 'CS') },
-    { k: 'c-gc', t: () => 'D27 → DC da tela redonda', w: 'ESP32: fileira do VIN, 10º pino a partir da antena', d: h => h.conn(h.e('LD27'), h.g('DC'), 'c-gc', 'D27 → GC9A01 DC', 'D27', 'DC') },
-    { k: 'c-gc', t: () => 'D32 → BL da tela redonda (brilho)', w: 'ESP32: fileira do VIN, 6º pino a partir da antena', d: h => h.conn(h.e('LD32'), h.g('BL'), 'c-gc', 'D32 → GC9A01 BL (brilho)', 'D32', 'BL') },
-    { k: 'c-ili', t: () => 'D26 → CS da tela de texto', w: 'ESP32: fileira do VIN, 9º pino a partir da antena', d: h => h.conn(h.e('LD26'), h.i('CS'), 'c-ili', 'D26 → ST7789 CS', 'D26', 'CS') },
-    { k: 'c-ili', t: () => 'D25 → DC da tela de texto', w: 'ESP32: fileira do VIN, 8º pino a partir da antena', d: h => h.conn(h.e('LD25'), h.i('DC'), 'c-ili', 'D25 → ST7789 DC', 'D25', 'DC') },
-    { k: 'c-bus', t: () => 'D18 → jumper em Y → SCL da redonda + SCK da de texto', w: 'ESP32: fileira do 3V3, 7º pino a partir da antena',
-      d: h => h.split(h.e('RD18'), 'D18', [{ t: h.g('SCL'), lb: 'SCL', info: 'D18 → GC9A01 SCL (pelo Y)' }, { t: h.i('SCK'), lb: 'SCK', info: 'D18 → ST7789 SCK (pelo Y)' }], 'c-bus') },
-    { k: 'c-bus', t: () => 'D23 → jumper em Y → SDA da redonda + SDA da de texto', w: 'ESP32: fileira do 3V3, 1º pino (o da ponta da antena)',
-      d: h => h.split(h.e('RD23'), 'D23', [{ t: h.g('SDA'), lb: 'SDA', info: 'D23 → GC9A01 SDA (pelo Y)' }, { t: h.i('SDA'), lb: 'SDA', info: 'D23 → ST7789 SDA (pelo Y)' }], 'c-bus') },
-    { k: 'c-bus', t: () => 'D4 → jumper em Y → RST da redonda + RST da de texto', w: 'ESP32: fileira do 3V3, 11º pino a partir da antena',
-      d: h => h.split(h.e('RD4'), 'D4', [{ t: h.g('RST'), lb: 'RST', info: 'D4 → GC9A01 RST (pelo Y)' }, { t: h.i('RST'), lb: 'RST', info: 'D4 → ST7789 RST (pelo Y)' }], 'c-bus') },
-    { k: 'c-ir', opt: true, t: () => 'OUT do receptor IR → D14', w: 'ESP32: fileira do VIN, 11º pino a partir da antena', d: h => h.conn(h.r('OUT'), h.e('LD14'), 'c-ir', 'Receptor IR OUT → D14', 'OUT', 'D14', OPTW) },
-    { k: 'c-ir', opt: true, t: () => 'D13 → IN da plaquinha (1 kΩ → base do 2N2222)', w: 'ESP32: fileira do VIN, 13º pino a partir da antena', d: h => h.conn(h.e('LD13'), h.r('IN'), 'c-ir', 'D13 → resistor 1 kΩ → base do 2N2222', 'D13', 'IN', OPTW) },
-    { k: 'c-gnd', t: () => 'GND → GND da tela redonda (fio direto)', w: 'ESP32: fileira do 3V3, 14º pino (o penúltimo)', d: h => h.conn(h.e('RGND'), h.g('GND'), 'c-gnd', 'GND → GC9A01 GND', 'GND', 'GND', PWR) },
-    { k: 'c-gnd', t: ir => ir ? 'GND → jumper em Y → GND da tela de texto + GND da plaquinha IR' : 'GND → GND da tela de texto (fio direto)', w: 'ESP32: fileira do VIN, 14º pino (o penúltimo)',
-      d: h => h.split(h.e('LGND'), 'GND', [{ t: h.i('GND'), lb: 'GND', info: 'GND → ST7789 GND (pelo Y)' }, { t: h.r('GND'), lb: 'GND', opt: true, info: 'GND → plaquinha do IR (pelo Y)', parent: OPTW }], 'c-gnd', PWR) },
-    { k: 'c-vcc', t: ir => ir ? '3V3 → jumper em Y → VCC da redonda + 3V3 da plaquinha IR' : '3V3 → VCC da tela redonda (fio direto)', w: 'ESP32: fileira do 3V3, 15º pino (o último, junto do USB)',
-      d: h => h.split(h.e('R3V3'), '3V3', [{ t: h.g('VCC'), lb: 'VCC', info: '3V3 → GC9A01 VCC (pelo Y)' }, { t: h.r('3V3'), lb: '3V3', opt: true, info: '3V3 → receptor IR (pelo Y)', parent: OPTW }], 'c-vcc', PWR) },
-    { k: 'c-5v', t: ir => ir ? 'VIN (5V) → jumper em Y → VCC da de texto + 5V da plaquinha IR' : 'VIN (5V) → VCC da tela de texto (fio direto)', w: 'ESP32: fileira do VIN, 15º pino (o último, junto do USB). A tela quase certamente tem regulador 3,3 V (Q1): deixe o J1 aberto e confira antes (marcação do Q1 ou 3,3 V na aba dele).',
-      d: h => h.split(h.e('LVIN'), 'VIN', [{ t: h.i('VCC'), lb: 'VCC', info: 'VIN (5V) → ST7789 VCC (pelo Y); o Q1 da placa quase certamente é regulador 3,3 V, confira' }, { t: h.r('5V'), lb: '5V', opt: true, info: 'VIN (5V) → resistor 100 Ω do LED IR (pelo Y)', parent: OPTW }], 'c-5v', PWR) },
+    { k: 'c-gc', t: () => 'D5 → CS da tela redonda', w: 'ESP32: fileira do 3V3, 8º pino a partir da antena. Jumper fêmea-fêmea.', d: h => h.conn(h.e('RD5'), h.g('CS'), 'c-gc', 'D5 → GC9A01 CS', 'D5', 'CS') },
+    { k: 'c-gc', t: () => 'D27 → DC da tela redonda', w: 'ESP32: fileira do VIN, 10º pino a partir da antena. Jumper fêmea-fêmea.', d: h => h.conn(h.e('LD27'), h.g('DC'), 'c-gc', 'D27 → GC9A01 DC', 'D27', 'DC') },
+    { k: 'c-ili', t: () => 'D26 → CS da tela de texto', w: 'ESP32: fileira do VIN, 9º pino a partir da antena. Jumper fêmea-fêmea.', d: h => h.conn(h.e('LD26'), h.i('CS'), 'c-ili', 'D26 → ST7789 CS', 'D26', 'CS') },
+    { k: 'c-ili', t: () => 'D25 → DC da tela de texto', w: 'ESP32: fileira do VIN, 8º pino a partir da antena. Jumper fêmea-fêmea.', d: h => h.conn(h.e('LD25'), h.i('DC'), 'c-ili', 'D25 → ST7789 DC', 'D25', 'DC') },
+    { k: 'c-bus', t: () => 'D18 → mini protoboard (coluna 1) → SCL da redonda + SCK da de texto', w: 'ESP32: fileira do 3V3, 7º pino a partir da antena. Os 3 fios na mesma meia-coluna (5 furos ligados por dentro). Jumpers fêmea-macho.',
+      d: h => h.split(h.e('RD18'), 'D18', [{ t: h.g('SCL'), lb: 'SCL', info: 'D18 → GC9A01 SCL (pela protoboard)' }, { t: h.i('SCK'), lb: 'SCK', info: 'D18 → ST7789 SCK (pela protoboard)' }], 'c-bus', WIRES, PB.D18) },
+    { k: 'c-bus', t: () => 'D23 → mini protoboard (coluna 3) → SDA da redonda + SDA da de texto', w: 'ESP32: fileira do 3V3, 1º pino (o da ponta da antena). Jumpers fêmea-macho.',
+      d: h => h.split(h.e('RD23'), 'D23', [{ t: h.g('SDA'), lb: 'SDA', info: 'D23 → GC9A01 SDA (pela protoboard)' }, { t: h.i('SDA'), lb: 'SDA', info: 'D23 → ST7789 SDA (pela protoboard)' }], 'c-bus', WIRES, PB.D23) },
+    { k: 'c-bus', t: () => 'D4 → mini protoboard (coluna 5) → RST da redonda + RST da de texto', w: 'ESP32: fileira do 3V3, 11º pino a partir da antena. Jumpers fêmea-macho.',
+      d: h => h.split(h.e('RD4'), 'D4', [{ t: h.g('RST'), lb: 'RST', info: 'D4 → GC9A01 RST (pela protoboard)' }, { t: h.i('RST'), lb: 'RST', info: 'D4 → ST7789 RST (pela protoboard)' }], 'c-bus', WIRES, PB.D4) },
+    { k: 'c-ir', opt: true, t: () => 'OUT do receptor KY-022 → D14 (pelo cabo de 5 fios)', w: 'ESP32: fileira do VIN, 11º pino a partir da antena. O IR fica fora da caixa.', d: h => h.conn(h.r('OUT'), h.e('LD14'), 'c-ir', 'Receptor IR OUT → D14', 'OUT', 'D14', OPTW) },
+    { k: 'c-ir', opt: true, t: () => 'D13 → IN da plaquinha do IR (1 kΩ → base do 2N2222)', w: 'ESP32: fileira do VIN, 13º pino a partir da antena. Pelo cabo de 5 fios.', d: h => h.conn(h.e('LD13'), h.r('IN'), 'c-ir', 'D13 → resistor 1 kΩ → base do 2N2222', 'D13', 'IN', OPTW) },
+    { k: 'c-gnd', t: ir => 'GND → mini protoboard (coluna 11) → GND das duas telas' + (ir ? ' + GND do IR' : ''), w: 'ESP32: fileira do 3V3, 14º pino (o penúltimo). O GND da outra fileira fica livre.',
+      d: h => h.split(h.e('RGND'), 'GND', [{ t: h.g('GND'), lb: 'GND', info: 'GND → GC9A01 GND (pela protoboard)' }, { t: h.i('GND'), lb: 'GND', info: 'GND → ST7789 GND (pela protoboard)' }, { t: h.r('GND'), lb: 'GND', opt: true, info: 'GND → plaquinha do IR (pela protoboard)', parent: OPTW }], 'c-gnd', PWR, PB.GND) },
+    { k: 'c-vcc', t: ir => '3V3 → mini protoboard (coluna 9) → VCC das duas telas' + (ir ? ' + 3V3 do receptor IR' : ''), w: 'ESP32: fileira do 3V3, 15º pino (o último, junto do USB). As duas telas vão no 3,3 V (a redonda não aceita 5 V).',
+      d: h => h.split(h.e('R3V3'), '3V3', [{ t: h.g('VCC'), lb: 'VCC', info: '3V3 → GC9A01 VCC (pela protoboard)' }, { t: h.i('VCC'), lb: 'VCC', info: '3V3 → ST7789 VCC (pela protoboard)' }, { t: h.r('3V3'), lb: '3V3', opt: true, info: '3V3 → receptor IR (pela protoboard)', parent: OPTW }], 'c-vcc', PWR, PB.V33) },
+    { k: 'c-5v', opt: true, t: () => 'VIN (5V) → 5V da plaquinha do IR (47 a 100 Ω → LED IR)', w: 'ESP32: fileira do VIN, 15º pino (o último, junto do USB). Vai pelo cabo de 5 fios.', d: h => h.conn(h.e('LVIN'), h.r('5V'), 'c-5v', 'VIN (5V) → resistor 47 a 100 Ω do LED IR', 'VIN', '5V', OPTW) },
   ];
   const activeSteps = () => STEPS.filter(s => !s.opt || showOpt);
 
   function buildWires() {
-    wires.length = 0; wi = 0; stepObjs.length = 0; hovered = null; lanes[1] = lanes[-1] = 0;
+    wires.length = 0; wi = 0; stepObjs.length = 0; hovered = null; lanes[1] = lanes[-1] = 0; lanesB = 0;
+    PPINS.forEach(m => PROTO.remove(m)); PPINS.length = 0;
     [WIRES, PWR, OPTW].forEach(g => { for (let i = g.children.length - 1; i >= 0; i--) { const c = g.children[i]; if (c === PWR || c === OPTW) continue; g.remove(c);
       if (c.geometry && !c.isSprite) c.geometry.dispose();
       if (c.userData.own || c.userData.hub || c.isSprite) { if (c.material.map) c.material.map.dispose(); c.material.dispose(); } } });
     const at = (grp, t, esp) => Object.assign(W(grp, t), { c: grp.position, esp });
-    const h = { conn, split, e: n => at(ESP, E[n], true), g: n => at(GC, G[n]), i: n => at(ILI, I[n]), r: n => at(IR, IRP[n]) };
+    const h = { conn, split, e: n => at(ESP, E[n], true), g: n => at(GC, G[n]), i: n => at(ILI, I[n]), r: n => Object.assign(at(IR, IRP[n]), { ir: true }) };
     let n = 0;
     STEPS.forEach(s => { if (poseName === 'build' && s.opt && !showOpt) return; curStep = ++n; s.d(h); });
     curStep = 0; syncVis(); applyStep();
@@ -959,7 +1024,7 @@ void main(){
   seg(['q-real', 'q-simple'], id => applyQuality(id === 'q-real' ? 'real' : 'simple'));
   seg(['s-auto', 's-info', 's-chat'], id => { screenMode = id.slice(2); tStart = performance.now(); lastTxt = -1; });
   function toggle(id, fn) { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); }); }
-  toggle('b-opt', on => { showOpt = on; if (poseName === 'build') buildWires(); else syncVis(); });
+  toggle('b-opt', on => { showOpt = on; buildWires(); });   // (30/11) refaz os fios: os furos usados na protoboard mudam
   toggle('b-pins', on => { showNames = on; syncVis(); });
   toggle('b-pwr', on => { showPwr = on; syncVis(); });
   toggle('b-spin', on => controls.autoRotate = on);
